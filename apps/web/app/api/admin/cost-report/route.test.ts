@@ -26,7 +26,10 @@ vi.mock("@klic/db", () => ({
   },
 }));
 vi.mock("drizzle-orm", () => ({
-  sql: (strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values }),
+  sql: (strings: TemplateStringsArray, ...values: unknown[]) => ({
+    strings,
+    values,
+  }),
 }));
 
 describe("admin cost report route", () => {
@@ -44,21 +47,25 @@ describe("admin cost report route", () => {
         name: "=SUM(1,1)",
         email: "+user@example.com",
         department: "-Finance",
-        team: "@Ops",
+        orgUnit: "@Ops",
         totalTokens: 42,
         totalCost: 1.25,
       },
     ]);
 
     const { GET } = await import("./route");
-    const res = await GET(new Request("http://localhost/api/admin/cost-report?month=2026-04"));
+    const res = await GET(
+      new Request("http://localhost/api/admin/cost-report?month=2026-04"),
+    );
     const csv = await res.text();
     const lines = csv.split("\n");
 
     expect(res.status).toBe(200);
     expect(lines).toHaveLength(2);
     expect(lines[0]).toBe(header);
-    expect(lines[1]).toBe("\"'=SUM(1,1)\",\"'+user@example.com\",\"'-Finance\",\"'@Ops\",42,1.2500");
+    expect(lines[1]).toBe(
+      '"\'=SUM(1,1)","\'+user@example.com","\'-Finance","\'@Ops",42,1.2500',
+    );
   });
 
   it("escapes embedded quotes in quoted CSV cells", async () => {
@@ -67,21 +74,25 @@ describe("admin cost report route", () => {
         name: 'Jane "JJ" Doe',
         email: 'jane"ops"@example.com',
         department: 'Finance "A"',
-        team: 'Team "North"',
+        orgUnit: 'Team "North"',
         totalTokens: 12,
         totalCost: 3.5,
       },
     ]);
 
     const { GET } = await import("./route");
-    const res = await GET(new Request("http://localhost/api/admin/cost-report?month=2026-04"));
+    const res = await GET(
+      new Request("http://localhost/api/admin/cost-report?month=2026-04"),
+    );
     const csv = await res.text();
     const lines = csv.split("\n");
 
     expect(res.status).toBe(200);
     expect(lines).toHaveLength(2);
     expect(lines[0]).toBe(header);
-    expect(lines[1]).toBe('"Jane ""JJ"" Doe","jane""ops""@example.com","Finance ""A""","Team ""North""",12,3.5000');
+    expect(lines[1]).toBe(
+      '"Jane ""JJ"" Doe","jane""ops""@example.com","Finance ""A""","Team ""North""",12,3.5000',
+    );
   });
 
   it("preserves multiline text as valid quoted CSV content", async () => {
@@ -90,18 +101,22 @@ describe("admin cost report route", () => {
         name: "Alex",
         email: "alex@example.com",
         department: "Platform\nEngineering",
-        team: "Blue\nTeam",
+        orgUnit: "Blue\nTeam",
         totalTokens: 99,
         totalCost: 4,
       },
     ]);
 
     const { GET } = await import("./route");
-    const res = await GET(new Request("http://localhost/api/admin/cost-report?month=2026-04"));
+    const res = await GET(
+      new Request("http://localhost/api/admin/cost-report?month=2026-04"),
+    );
     const csv = await res.text();
 
     expect(res.status).toBe(200);
-    expect(csv).toBe(`${header}\n"Alex","alex@example.com","Platform\nEngineering","Blue\nTeam",99,4.0000`);
+    expect(csv).toBe(
+      `${header}\n"Alex","alex@example.com","Platform\nEngineering","Blue\nTeam",99,4.0000`,
+    );
   });
 
   it("renders null and undefined optional fields as empty quoted cells", async () => {
@@ -110,14 +125,16 @@ describe("admin cost report route", () => {
         name: "Morgan",
         email: "morgan@example.com",
         department: null,
-        team: undefined,
+        orgUnit: undefined,
         totalTokens: 7,
         totalCost: 0.5,
       },
     ]);
 
     const { GET } = await import("./route");
-    const res = await GET(new Request("http://localhost/api/admin/cost-report?month=2026-04"));
+    const res = await GET(
+      new Request("http://localhost/api/admin/cost-report?month=2026-04"),
+    );
     const csv = await res.text();
     const lines = csv.split("\n");
 
@@ -133,19 +150,21 @@ describe("admin cost report route", () => {
         name: '  =cmd|"calc"\nnext',
         email: "safe@example.com",
         department: '"Quoted"\nLine',
-        team: "@Ops\nBlue",
+        orgUnit: "@Ops\nBlue",
         totalTokens: 15,
         totalCost: 2.75,
       },
     ]);
 
     const { GET } = await import("./route");
-    const res = await GET(new Request("http://localhost/api/admin/cost-report?month=2026-04"));
+    const res = await GET(
+      new Request("http://localhost/api/admin/cost-report?month=2026-04"),
+    );
     const csv = await res.text();
 
     expect(res.status).toBe(200);
     expect(csv).toBe(
-      `${header}\n"'  =cmd|""calc""\nnext","safe@example.com","""Quoted""\nLine","'@Ops\nBlue",15,2.7500`
+      `${header}\n"'  =cmd|""calc""\nnext","safe@example.com","""Quoted""\nLine","'@Ops\nBlue",15,2.7500`,
     );
   });
 });

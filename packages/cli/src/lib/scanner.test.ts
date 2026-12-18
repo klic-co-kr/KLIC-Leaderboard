@@ -7,8 +7,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("./pricing", () => ({
   initPricing: vi.fn(),
   estimateCost: vi.fn(
-    (_model: string, input: number, output: number, cacheWrite: number, cacheRead: number) =>
-      Math.round(((input + output + cacheWrite + cacheRead) * 0.001) * 100) / 100,
+    (
+      _model: string,
+      input: number,
+      output: number,
+      cacheWrite: number,
+      cacheRead: number,
+    ) =>
+      Math.round((input + output + cacheWrite + cacheRead) * 0.001 * 100) / 100,
   ),
 }));
 
@@ -81,7 +87,9 @@ describe("scanner", () => {
     // Mock getClaudeProjectsDirs to return our tmpDir/projects (which doesn't exist yet)
     const { scanAllProjects } = await import("./scanner");
     // With no .jsonl files, should return null
-    const result = scanAllProjects({ _projectsDirsOverride: [path.join(tmpDir, "nonexistent")] });
+    const result = scanAllProjects({
+      _projectsDirsOverride: [path.join(tmpDir, "nonexistent")],
+    });
     expect(result).toBeNull();
   });
 
@@ -123,10 +131,18 @@ describe("scanner", () => {
     const { scanAllProjects } = await import("./scanner");
 
     createMockSessionFile("my-project", "session1.jsonl", [
-      makeAssistantEvent({ timestamp: "2026-04-09T10:00:00Z", inputTokens: 100, sessionId: "s1" }),
+      makeAssistantEvent({
+        timestamp: "2026-04-09T10:00:00Z",
+        inputTokens: 100,
+        sessionId: "s1",
+      }),
     ]);
     createMockSessionFile("my-project", "session2.jsonl", [
-      makeAssistantEvent({ timestamp: "2026-04-10T10:00:00Z", inputTokens: 200, sessionId: "s2" }),
+      makeAssistantEvent({
+        timestamp: "2026-04-10T10:00:00Z",
+        inputTokens: 200,
+        sessionId: "s2",
+      }),
     ]);
 
     const result = scanAllProjects({
@@ -174,7 +190,7 @@ describe("scanner", () => {
     ]);
     createMockSessionFile("my-project", "recent.jsonl", [
       makeAssistantEvent({
-        timestamp: "2026-04-10T10:00:00Z",
+        timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
         inputTokens: 100,
         sessionId: "recent-session",
       }),
@@ -264,7 +280,11 @@ describe("scanner", () => {
           content: [
             { type: "tool_use", name: "Read", input: {} },
             { type: "tool_use", name: "Read", input: {} },
-            { type: "tool_use", name: "Edit", input: { old_string: "a", new_string: "b" } },
+            {
+              type: "tool_use",
+              name: "Edit",
+              input: { old_string: "a", new_string: "b" },
+            },
             { type: "tool_use", name: "Bash", input: { command: "npm test" } },
           ],
         },
@@ -301,7 +321,11 @@ describe("scanner", () => {
           model: "claude-sonnet-4-5-20250514",
           usage: { input_tokens: 100, output_tokens: 50 },
           content: [
-            { type: "tool_use", name: "Edit", input: { old_string: "a", new_string: "b" } },
+            {
+              type: "tool_use",
+              name: "Edit",
+              input: { old_string: "a", new_string: "b" },
+            },
           ],
         },
       }),

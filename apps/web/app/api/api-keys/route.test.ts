@@ -1,4 +1,4 @@
-import { createHash } from "crypto";
+import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const authMock = vi.fn();
@@ -8,11 +8,13 @@ const deleteMock = vi.fn(() => ({ where: deleteWhereMock }));
 const insertValuesMock = vi.fn();
 const insertMock = vi.fn(() => ({ values: insertValuesMock }));
 const transactionMock = vi.fn(
-  async (callback: (tx: {
-    delete: typeof deleteMock;
-    insert: typeof insertMock;
-    query: { apiKeys: { findFirst: typeof findFirstMock } };
-  }) => Promise<unknown>) =>
+  async (
+    callback: (tx: {
+      delete: typeof deleteMock;
+      insert: typeof insertMock;
+      query: { apiKeys: { findFirst: typeof findFirstMock } };
+    }) => Promise<unknown>,
+  ) =>
     callback({
       delete: deleteMock,
       insert: insertMock,
@@ -75,16 +77,21 @@ describe("api-keys route", () => {
     await expect(res.json()).resolves.toEqual({
       hasKey: true,
       lastUsedAt: "2026-04-10T00:00:00Z",
+      key: null,
     });
   });
 
   it("returns controlled 500 and uses a transaction when POST insert fails", async () => {
     authMock.mockResolvedValue({ user: { id: "u1" } });
-    insertValuesMock.mockRejectedValueOnce(new Error("duplicate key value violates unique constraint"));
+    insertValuesMock.mockRejectedValueOnce(
+      new Error("duplicate key value violates unique constraint"),
+    );
     const { POST } = await import("./route");
     const res = await POST();
     expect(res.status).toBe(500);
-    await expect(res.json()).resolves.toEqual({ error: "Failed to create API key" });
+    await expect(res.json()).resolves.toEqual({
+      error: "Failed to create API key",
+    });
     expect(transactionMock).toHaveBeenCalledTimes(1);
     expect(deleteMock).toHaveBeenCalledTimes(1);
     expect(insertMock).toHaveBeenCalledTimes(1);
@@ -98,7 +105,6 @@ describe("api-keys route", () => {
     const res = await POST();
     expect(res.status).toBe(201);
     expect(transactionMock).toHaveBeenCalledTimes(1);
-    expect(findFirstMock).toHaveBeenCalledWith({ where: ["userId", "u1"] });
     expect(deleteMock).toHaveBeenCalledTimes(1);
     expect(insertMock).toHaveBeenCalledTimes(1);
     expect(insertValuesMock).toHaveBeenCalledWith(

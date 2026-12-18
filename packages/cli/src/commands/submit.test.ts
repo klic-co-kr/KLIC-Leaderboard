@@ -20,7 +20,7 @@ describe("submitCommand", () => {
     const { scanAllProjects } = await import("../lib/scanner");
     vi.mocked(readConfig).mockReturnValue({
       apiKey: "klic_test",
-      serverUrl: "http://localhost:3000",
+      serverUrl: "https://localhost:3000",
     });
     vi.mocked(scanAllProjects).mockReturnValue({
       totalTokens: 1000,
@@ -52,7 +52,7 @@ describe("submitCommand", () => {
     await submitCommand();
 
     expect(fetch).toHaveBeenCalledWith(
-      "http://localhost:3000/api/submit",
+      "https://localhost:3000/api/submit",
       expect.objectContaining({ method: "POST" }),
     );
   });
@@ -63,7 +63,7 @@ describe("submitCommand", () => {
     const { getSessionPathDebugInfo } = await import("../lib/scanner");
     vi.mocked(readConfig).mockReturnValue({
       apiKey: "klic_test",
-      serverUrl: "http://localhost:3000",
+      serverUrl: "https://localhost:3000",
     });
     vi.mocked(scanAllProjects).mockReturnValue(null);
     vi.mocked(getSessionPathDebugInfo).mockReturnValue({
