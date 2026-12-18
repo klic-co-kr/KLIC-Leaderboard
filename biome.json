@@ -1,6 +1,18 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.0.0/schema.json",
-  "organizeImports": { "enabled": true },
+  "$schema": "https://biomejs.dev/schemas/2.4.10/schema.json",
+  "files": {
+    "includes": ["**", "!**/.next", "!**/.turbo", "!**/dist"]
+  },
+  "css": {
+    "parser": { "tailwindDirectives": true }
+  },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
   "linter": {
     "enabled": true,
     "rules": { "recommended": true }
@@ -12,5 +24,17 @@
   },
   "javascript": {
     "formatter": { "quoteStyle": "double", "semicolons": "always" }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["apps/web/app/layout.tsx"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "useHtmlLang": "off"
+          }
+        }
+      }
+    }
+  ]
 }
