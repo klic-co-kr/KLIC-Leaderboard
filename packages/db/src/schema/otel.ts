@@ -1,11 +1,22 @@
-import { pgTable, text, timestamp, bigint, jsonb, index } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  index,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
 import { users } from "./users";
 
 export const otelMetricPoints = pgTable(
   "otel_metric_points",
   {
-    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
-    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    id: bigint("id", { mode: "number" })
+      .primaryKey()
+      .generatedAlwaysAsIdentity(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
     metricName: text("metric_name").notNull(),
     value: text("value").notNull(),
     observedAt: timestamp("observed_at", { mode: "date" }).notNull(),
@@ -20,8 +31,12 @@ export const otelMetricPoints = pgTable(
 export const otelEvents = pgTable(
   "otel_events",
   {
-    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
-    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    id: bigint("id", { mode: "number" })
+      .primaryKey()
+      .generatedAlwaysAsIdentity(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
     eventName: text("event_name").notNull(),
     observedAt: timestamp("observed_at", { mode: "date" }).notNull(),
     promptId: text("prompt_id"),

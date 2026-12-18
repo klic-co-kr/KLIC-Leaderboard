@@ -26,15 +26,30 @@ export function kstDateStr(d: Date): string {
  * Calculate period date range using KST dates.
  * "1d" = today only, "3d" = today + 2 prior days, etc.
  */
-export function getPeriodRange(period: string): { start: Date; end: Date } | null {
+export function getPeriodRange(
+  period: string,
+): { start: Date; end: Date } | null {
   if (period === "all") return null;
-  const days = period === "1d" ? 1 : period === "3d" ? 3 : period === "5d" ? 5 : period === "7d" ? 7 : period === "30d" ? 30 : 90;
+  const days =
+    period === "1d"
+      ? 1
+      : period === "3d"
+        ? 3
+        : period === "5d"
+          ? 5
+          : period === "7d"
+            ? 7
+            : period === "30d"
+              ? 30
+              : 90;
   const now = new Date();
   // KST today midnight expressed as a Date for comparison
   const todayKST = kstToday();
   const [y, m, d] = todayKST.split("-").map(Number);
   // Start of period in KST (convert back to UTC for Date object)
-  const startKST = new Date(Date.UTC(y, m - 1, d - (days - 1), 0, 0, 0) - KST_OFFSET);
+  const startKST = new Date(
+    Date.UTC(y, m - 1, d - (days - 1), 0, 0, 0) - KST_OFFSET,
+  );
   return { start: startKST, end: now };
 }
 
@@ -98,7 +113,13 @@ export function backfillDailyActivity(
     avgActiveTimePerDay += (sub.activeTimeSecs ?? 0) / days;
   }
 
-  if (avgCommitsPerDay === 0 && avgPRsPerDay === 0 && avgLinesAddedPerDay === 0 && avgActiveTimePerDay === 0) return;
+  if (
+    avgCommitsPerDay === 0 &&
+    avgPRsPerDay === 0 &&
+    avgLinesAddedPerDay === 0 &&
+    avgActiveTimePerDay === 0
+  )
+    return;
 
   // Assign daily averages to each filtered day
   for (const d of dailyData) {

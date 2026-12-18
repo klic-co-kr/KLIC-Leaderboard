@@ -29,8 +29,12 @@ export function ApiErrorsTable({ errors }: { errors: RecentApiError[] }) {
   return (
     <div className="rounded-lg border border-border p-4 space-y-3">
       <div className="flex items-baseline justify-between">
-        <h3 className="font-medium text-sm text-muted-foreground">최근 API 에러 (최신 {errors.length}건)</h3>
-        <span className="text-[11px] text-muted-foreground">claude_code.api_error</span>
+        <h3 className="font-medium text-sm text-muted-foreground">
+          최근 API 에러 (최신 {errors.length}건)
+        </h3>
+        <span className="text-[11px] text-muted-foreground">
+          claude_code.api_error
+        </span>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -46,6 +50,7 @@ export function ApiErrorsTable({ errors }: { errors: RecentApiError[] }) {
           </thead>
           <tbody>
             {errors.map((e, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: read-only recent-errors list, rows are static
               <tr key={i} className="border-b border-border/50 last:border-0">
                 <td
                   className="py-2 pr-3 whitespace-nowrap text-muted-foreground font-mono text-xs"

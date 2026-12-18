@@ -4,8 +4,12 @@ import { users } from "./users";
 export const apiKeys = pgTable(
   "api_keys",
   {
-    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
-    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
     keyHash: text("key_hash").notNull(),
     keyValue: text("key_value"),
     name: text("name").notNull().default("default"),

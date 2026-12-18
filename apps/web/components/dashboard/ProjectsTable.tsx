@@ -19,12 +19,17 @@ export function ProjectsTable({ projects }: { projects: ProjectStat[] }) {
 
   return (
     <div className="rounded-lg border border-border p-4 space-y-3">
-      <h3 className="font-medium text-sm text-muted-foreground">프로젝트별 사용량</h3>
+      <h3 className="font-medium text-sm text-muted-foreground">
+        프로젝트별 사용량
+      </h3>
       <div className="space-y-2">
         {displayed.map((p) => (
           <div key={p.projectName} className="space-y-1">
             <div className="flex items-center justify-between text-sm">
-              <span className="font-medium text-foreground truncate max-w-[200px]" title={p.projectName}>
+              <span
+                className="font-medium text-foreground truncate max-w-[200px]"
+                title={p.projectName}
+              >
                 {p.projectName || "알 수 없음"}
               </span>
               <div className="flex items-center gap-3 text-xs text-muted-foreground shrink-0 ml-2">
@@ -46,7 +51,9 @@ export function ProjectsTable({ projects }: { projects: ProjectStat[] }) {
           </div>
         ))}
         {projects.length === 0 && (
-          <p className="text-sm text-muted-foreground text-center py-4">데이터 없음</p>
+          <p className="text-sm text-muted-foreground text-center py-4">
+            데이터 없음
+          </p>
         )}
         {shouldCollapse && (
           <button

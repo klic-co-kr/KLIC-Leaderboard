@@ -1,14 +1,20 @@
-import { getTranslations } from "next-intl/server";
 import { db, users } from "@klic/db";
-import { sql } from "drizzle-orm";
-import { LeaderboardTable } from "@/components/leaderboard/LeaderboardTable";
-import { TeamLeaderboard } from "@/components/leaderboard/TeamLeaderboard";
-import { PeriodFilter } from "@/components/leaderboard/PeriodFilter";
 import type { LeaderboardEntry } from "@klic/shared";
+import { sql } from "drizzle-orm";
+import { getTranslations } from "next-intl/server";
+import { LeaderboardTable } from "@/components/leaderboard/LeaderboardTable";
+import { PeriodFilter } from "@/components/leaderboard/PeriodFilter";
+import { TeamLeaderboard } from "@/components/leaderboard/TeamLeaderboard";
 
 function getPeriodDays(period: string): number | null {
   if (period === "all") return null;
-  const map: Record<string, number> = { "1d": 1, "3d": 3, "5d": 5, "7d": 7, "30d": 30 };
+  const map: Record<string, number> = {
+    "1d": 1,
+    "3d": 3,
+    "5d": 5,
+    "7d": 7,
+    "30d": 30,
+  };
   return map[period] ?? 30;
 }
 
@@ -163,9 +169,11 @@ export default async function LeaderboardPage({
     LEFT JOIN latest l ON l.user_id = u.id
     LEFT JOIN live ON live.user_id = u.id
     LEFT JOIN env ON env.user_id = u.id
-    ${searchTerm
-      ? sql`WHERE (u.name ILIKE '%' || ${searchTerm} || '%' OR u.email ILIKE '%' || ${searchTerm} || '%' OR u.team ILIKE '%' || ${searchTerm} || '%')`
-      : sql``}
+    ${
+      searchTerm
+        ? sql`WHERE (u.name ILIKE '%' || ${searchTerm} || '%' OR u.email ILIKE '%' || ${searchTerm} || '%' OR u.team ILIKE '%' || ${searchTerm} || '%')`
+        : sql``
+    }
     ORDER BY CAST(coalesce(a.total_tokens, '0') AS bigint) DESC
     LIMIT ${searchTerm ? 200 : 200}
   `);
@@ -183,20 +191,35 @@ export default async function LeaderboardPage({
     totalTokens: Number(r.totalTokens),
     totalCost: Number(r.totalCost),
     submittedAt: r.submittedAt ? new Date(r.submittedAt).toISOString() : "",
-    fiveHourUsedPct: r.fiveHourUsedPct != null ? Number(r.fiveHourUsedPct) : null,
-    sevenDayUsedPct: r.sevenDayUsedPct != null ? Number(r.sevenDayUsedPct) : null,
-    fiveHourResetsAt: r.fiveHourResetsAt ? new Date(r.fiveHourResetsAt).toISOString() : null,
-    sevenDayResetsAt: r.sevenDayResetsAt ? new Date(r.sevenDayResetsAt).toISOString() : null,
-    rateLimitUpdatedAt: r.rateLimitUpdatedAt ? new Date(r.rateLimitUpdatedAt).toISOString() : null,
+    fiveHourUsedPct:
+      r.fiveHourUsedPct != null ? Number(r.fiveHourUsedPct) : null,
+    sevenDayUsedPct:
+      r.sevenDayUsedPct != null ? Number(r.sevenDayUsedPct) : null,
+    fiveHourResetsAt: r.fiveHourResetsAt
+      ? new Date(r.fiveHourResetsAt).toISOString()
+      : null,
+    sevenDayResetsAt: r.sevenDayResetsAt
+      ? new Date(r.sevenDayResetsAt).toISOString()
+      : null,
+    rateLimitUpdatedAt: r.rateLimitUpdatedAt
+      ? new Date(r.rateLimitUpdatedAt).toISOString()
+      : null,
     isLive: Boolean(r.isLive),
     osTypes: Array.isArray(r.osTypes) ? r.osTypes : [],
     terminalType: r.terminalType ?? null,
   }));
 
-  const teamMap = new Map<string, { totalTokens: number; totalCost: number; members: number }>();
+  const teamMap = new Map<
+    string,
+    { totalTokens: number; totalCost: number; members: number }
+  >();
   for (const entry of entries) {
     const team = entry.orgUnit ?? "Unassigned";
-    const current = teamMap.get(team) ?? { totalTokens: 0, totalCost: 0, members: 0 };
+    const current = teamMap.get(team) ?? {
+      totalTokens: 0,
+      totalCost: 0,
+      members: 0,
+    };
     current.totalTokens += entry.totalTokens;
     current.totalCost += Number(entry.totalCost);
     current.members += 1;
@@ -211,17 +234,29 @@ export default async function LeaderboardPage({
     <div className="container max-w-6xl mx-auto py-4 sm:py-8 px-4 sm:px-6 space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-foreground">{t("title")}</h1>
-          <p className="text-sm sm:text-base text-muted-foreground">{t("subtitle")}</p>
+          <h1 className="text-2xl md:text-3xl font-bold text-foreground">
+            {t("title")}
+          </h1>
+          <p className="text-sm sm:text-base text-muted-foreground">
+            {t("subtitle")}
+          </p>
         </div>
       </div>
       <PeriodFilter />
       <div className="space-y-3">
-        <h2 className="text-base sm:text-lg font-semibold text-foreground">{t("tabs.individual")}</h2>
-        <LeaderboardTable entries={entries} locale={lang} totalCount={rows.length} />
+        <h2 className="text-base sm:text-lg font-semibold text-foreground">
+          {t("tabs.individual")}
+        </h2>
+        <LeaderboardTable
+          entries={entries}
+          locale={lang}
+          totalCount={rows.length}
+        />
       </div>
       <div className="space-y-3">
-        <h2 className="text-base sm:text-lg font-semibold text-foreground">{t("tabs.team")}</h2>
+        <h2 className="text-base sm:text-lg font-semibold text-foreground">
+          {t("tabs.team")}
+        </h2>
         <TeamLeaderboard entries={teamEntries} locale={lang} />
       </div>
     </div>

@@ -11,7 +11,9 @@ export async function submitCommand(): Promise<void> {
 
   // Security: reject non-HTTPS URLs to prevent API key exposure
   if (!config.serverUrl.startsWith("https://")) {
-    console.error(`Error: server URL must use HTTPS (got: ${config.serverUrl})`);
+    console.error(
+      `Error: server URL must use HTTPS (got: ${config.serverUrl})`,
+    );
     process.exit(1);
   }
 
@@ -25,7 +27,9 @@ export async function submitCommand(): Promise<void> {
 
   if (!scanResult) {
     console.error("No Claude Code usage data found.");
-    console.error("Make sure you have used Claude Code in at least one project.");
+    console.error(
+      "Make sure you have used Claude Code in at least one project.",
+    );
     const debug = getSessionPathDebugInfo();
     console.error("Searched paths:");
     for (const p of debug.searchedPaths) {
@@ -52,7 +56,9 @@ export async function submitCommand(): Promise<void> {
   });
 
   if (!res.ok) {
-    const err = (await res.json().catch(() => ({ error: res.statusText }))) as { error?: string };
+    const err = (await res.json().catch(() => ({ error: res.statusText }))) as {
+      error?: string;
+    };
     console.error(`Submission failed: ${err.error ?? res.statusText}`);
     process.exit(1);
   }

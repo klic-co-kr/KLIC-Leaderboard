@@ -1,6 +1,6 @@
 "use client";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
 
 type Period = "1d" | "3d" | "5d" | "7d" | "30d" | "all";
 
@@ -24,6 +24,7 @@ export function PeriodFilter() {
       {PERIODS.map((p) => (
         <button
           key={p}
+          type="button"
           onClick={() => set(p)}
           className={`px-2.5 py-1.5 sm:px-3 sm:py-1 rounded-md text-xs sm:text-sm font-medium transition-colors min-h-[44px] ${
             current === p

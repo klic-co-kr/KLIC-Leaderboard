@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 test("redirects unauthenticated user to login", async ({ page }) => {
   await page.goto("/");
@@ -11,7 +11,9 @@ test("login page shows Google and GitHub buttons", async ({ page }) => {
   await expect(page.getByText("GitHub으로 로그인")).toBeVisible();
 });
 
-test("google sign-in does not return to login with configuration error", async ({ page }) => {
+test("google sign-in does not return to login with configuration error", async ({
+  page,
+}) => {
   await page.goto("/ko/login");
   await page.getByText("Google로 로그인").click();
   await page.waitForURL(/.*/, { timeout: 15000 });

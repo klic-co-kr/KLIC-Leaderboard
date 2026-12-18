@@ -1,5 +1,5 @@
+import { apiKeys, db, users } from "@klic/db";
 import { createHash } from "crypto";
-import { db, apiKeys, users } from "@klic/db";
 import { eq, inArray } from "drizzle-orm";
 
 // ─── Authentication ──────────────────────────────────────────────────────────
@@ -7,7 +7,8 @@ import { eq, inArray } from "drizzle-orm";
 export type AuthContext = { kind: "user"; userId: string } | { kind: "org" };
 
 export async function authenticate(req: Request): Promise<AuthContext | null> {
-  const authHeader = req.headers.get("authorization") ?? req.headers.get("Authorization");
+  const authHeader =
+    req.headers.get("authorization") ?? req.headers.get("Authorization");
   if (!authHeader?.toLowerCase().startsWith("bearer ")) return null;
   const rawKey = authHeader.slice(7).trim();
   if (!rawKey) return null;
@@ -16,7 +17,9 @@ export async function authenticate(req: Request): Promise<AuthContext | null> {
   if (orgToken && rawKey === orgToken) return { kind: "org" };
 
   const keyHash = createHash("sha256").update(rawKey).digest("hex");
-  const found = await db.query.apiKeys.findFirst({ where: eq(apiKeys.keyHash, keyHash) });
+  const found = await db.query.apiKeys.findFirst({
+    where: eq(apiKeys.keyHash, keyHash),
+  });
   if (!found) return null;
   return { kind: "user", userId: found.userId };
 }
@@ -50,7 +53,9 @@ export function normalizeOrgEmail(v: unknown): string | null {
   return EMAIL_ALIASES[email] ?? email;
 }
 
-export async function resolveEmailsToUserIds(emails: string[]): Promise<Map<string, string>> {
+export async function resolveEmailsToUserIds(
+  emails: string[],
+): Promise<Map<string, string>> {
   const unique = [...new Set(emails)];
   if (unique.length === 0) return new Map();
   const rows = await db
@@ -131,7 +136,9 @@ export type ExtractedMetric = {
   attrs: Record<string, unknown>;
 };
 
-export function extractMetrics(body: { resourceMetrics?: ResourceMetrics[] }): ExtractedMetric[] {
+export function extractMetrics(body: {
+  resourceMetrics?: ResourceMetrics[];
+}): ExtractedMetric[] {
   const out: ExtractedMetric[] = [];
   for (const rm of body.resourceMetrics ?? []) {
     const resourceAttrs = flattenAttrs(rm.resource?.attributes);
@@ -139,9 +146,15 @@ export function extractMetrics(body: { resourceMetrics?: ResourceMetrics[] }): E
       for (const m of sm.metrics ?? []) {
         const points = m.sum?.dataPoints ?? m.gauge?.dataPoints ?? [];
         for (const p of points) {
-          const value = p.asInt !== undefined ? Number(p.asInt) : p.asDouble ?? 0;
+          const value =
+            p.asInt !== undefined ? Number(p.asInt) : (p.asDouble ?? 0);
           const attrs = { ...resourceAttrs, ...flattenAttrs(p.attributes) };
-          out.push({ name: m.name, value, observedAt: nanosToDate(p.timeUnixNano), attrs });
+          out.push({
+            name: m.name,
+            value,
+            observedAt: nanosToDate(p.timeUnixNano),
+            attrs,
+          });
         }
       }
     }
@@ -171,23 +184,36 @@ export type ExtractedEvent = {
   sessionId: string | null;
 };
 
-export function extractEvents(body: { resourceLogs?: ResourceLogs[] }): ExtractedEvent[] {
+export function extractEvents(body: {
+  resourceLogs?: ResourceLogs[];
+}): ExtractedEvent[] {
   const out: ExtractedEvent[] = [];
   for (const rl of body.resourceLogs ?? []) {
     const resourceAttrs = flattenAttrs(rl.resource?.attributes);
     for (const sl of rl.scopeLogs ?? []) {
       for (const rec of sl.logRecords ?? []) {
         const logAttrs = flattenAttrs(rec.attributes);
-        const name = typeof logAttrs["event.name"] === "string" ? logAttrs["event.name"] : null;
+        const name =
+          typeof logAttrs["event.name"] === "string"
+            ? logAttrs["event.name"]
+            : null;
         if (!name) continue;
-        const observedAt = nanosToDate(rec.timeUnixNano ?? rec.observedTimeUnixNano);
+        const observedAt = nanosToDate(
+          rec.timeUnixNano ?? rec.observedTimeUnixNano,
+        );
         const attrs = { ...resourceAttrs, ...logAttrs };
         out.push({
           name,
           observedAt,
           attrs,
-          promptId: typeof attrs["prompt.id"] === "string" ? (attrs["prompt.id"] as string) : null,
-          sessionId: typeof attrs["session.id"] === "string" ? (attrs["session.id"] as string) : null,
+          promptId:
+            typeof attrs["prompt.id"] === "string"
+              ? (attrs["prompt.id"] as string)
+              : null,
+          sessionId:
+            typeof attrs["session.id"] === "string"
+              ? (attrs["session.id"] as string)
+              : null,
         });
       }
     }

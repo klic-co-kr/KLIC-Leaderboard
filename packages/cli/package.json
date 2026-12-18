@@ -2,8 +2,12 @@
   "name": "klic-leaderboard",
   "version": "0.1.0",
   "description": "CLI to collect Claude Code token usage and submit to KLIC Leaderboard",
-  "bin": { "klic-leaderboard": "./dist/index.js" },
-  "files": ["dist"],
+  "bin": {
+    "klic-leaderboard": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
   "publishConfig": {
     "access": "public"
   },

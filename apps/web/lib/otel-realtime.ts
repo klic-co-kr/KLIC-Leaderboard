@@ -12,15 +12,25 @@ export interface RealtimeStats {
   fastPct: number | null;
   hourlyBuckets: Array<{ hour: string; requests: number; errors: number }>;
   modelCosts: Array<{ model: string; cost: number; calls: number }>;
-  languageBreakdown: Array<{ language: string; accept: number; reject: number; total: number }>;
+  languageBreakdown: Array<{
+    language: string;
+    accept: number;
+    reject: number;
+    total: number;
+  }>;
   hasData: boolean;
 }
 
-export async function loadRealtimeStats(userId: string): Promise<RealtimeStats> {
+export async function loadRealtimeStats(
+  userId: string,
+): Promise<RealtimeStats> {
   const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
   const otelRows = await db.query.otelEvents.findMany({
-    where: and(eq(otelEvents.userId, userId), gte(otelEvents.observedAt, since24h)),
+    where: and(
+      eq(otelEvents.userId, userId),
+      gte(otelEvents.observedAt, since24h),
+    ),
     orderBy: (e, { asc }) => [asc(e.observedAt)],
   });
 
@@ -42,7 +52,9 @@ export async function loadRealtimeStats(userId: string): Promise<RealtimeStats> 
   for (const ev of otelRows) {
     countsByEvent.set(ev.eventName, (countsByEvent.get(ev.eventName) ?? 0) + 1);
     const attrs = (ev.attrs ?? {}) as Record<string, unknown>;
-    const kstHour = new Date(ev.observedAt.getTime() + 9 * 60 * 60 * 1000).getUTCHours();
+    const kstHour = new Date(
+      ev.observedAt.getTime() + 9 * 60 * 60 * 1000,
+    ).getUTCHours();
 
     if (ev.eventName === "api_request") {
       hourlyBuckets[kstHour].requests++;
@@ -54,7 +66,8 @@ export async function loadRealtimeStats(userId: string): Promise<RealtimeStats> 
       agg.calls += 1;
       modelAgg.set(model, agg);
 
-      const dur = typeof attrs.duration_ms === "number" ? attrs.duration_ms : null;
+      const dur =
+        typeof attrs.duration_ms === "number" ? attrs.duration_ms : null;
       if (dur != null) {
         durationSum += dur;
         durationCount++;
@@ -76,7 +89,11 @@ export async function loadRealtimeStats(userId: string): Promise<RealtimeStats> 
     .sort((a, b) => b.cost - a.cost);
 
   // Language edit breakdown (metric points)
-  const langRows = await db.execute<{ language: string; decision: string; count: string }>(sql`
+  const langRows = await db.execute<{
+    language: string;
+    decision: string;
+    count: string;
+  }>(sql`
     SELECT
       coalesce(attrs->>'language', 'unknown') AS language,
       coalesce(attrs->>'decision', 'unknown') AS decision,
@@ -96,7 +113,12 @@ export async function loadRealtimeStats(userId: string): Promise<RealtimeStats> 
     langMap.set(r.language, cur);
   }
   const languageBreakdown = [...langMap.entries()]
-    .map(([language, v]) => ({ language, accept: v.accept, reject: v.reject, total: v.accept + v.reject }))
+    .map(([language, v]) => ({
+      language,
+      accept: v.accept,
+      reject: v.reject,
+      total: v.accept + v.reject,
+    }))
     .sort((a, b) => b.total - a.total)
     .slice(0, 8);
 
@@ -105,7 +127,8 @@ export async function loadRealtimeStats(userId: string): Promise<RealtimeStats> 
     apiErrors24h: countsByEvent.get("api_error") ?? 0,
     prompts24h: countsByEvent.get("user_prompt") ?? 0,
     cost24h,
-    activeSessions: new Set(otelRows.map((e) => e.sessionId).filter(Boolean)).size,
+    activeSessions: new Set(otelRows.map((e) => e.sessionId).filter(Boolean))
+      .size,
     toolAcceptRate: toolDecisions > 0 ? toolAccepts / toolDecisions : null,
     avgDurationMs: durationCount > 0 ? durationSum / durationCount : null,
     fastPct: speedTotal > 0 ? (fastCount / speedTotal) * 100 : null,
@@ -125,9 +148,15 @@ export interface RecentApiError {
   attempt: number | null;
 }
 
-export async function loadRecentApiErrors(userId: string, limit = 20): Promise<RecentApiError[]> {
+export async function loadRecentApiErrors(
+  userId: string,
+  limit = 20,
+): Promise<RecentApiError[]> {
   const rows = await db.query.otelEvents.findMany({
-    where: and(eq(otelEvents.userId, userId), eq(otelEvents.eventName, "api_error")),
+    where: and(
+      eq(otelEvents.userId, userId),
+      eq(otelEvents.eventName, "api_error"),
+    ),
     orderBy: (e, { desc }) => [desc(e.observedAt)],
     limit,
   });
@@ -136,7 +165,12 @@ export async function loadRecentApiErrors(userId: string, limit = 20): Promise<R
     return {
       observedAt: r.observedAt,
       model: typeof a.model === "string" ? a.model : null,
-      statusCode: typeof a.status_code === "string" ? a.status_code : (typeof a.status_code === "number" ? String(a.status_code) : null),
+      statusCode:
+        typeof a.status_code === "string"
+          ? a.status_code
+          : typeof a.status_code === "number"
+            ? String(a.status_code)
+            : null,
       error: typeof a.error === "string" ? a.error : null,
       durationMs: typeof a.duration_ms === "number" ? a.duration_ms : null,
       attempt: typeof a.attempt === "number" ? a.attempt : null,

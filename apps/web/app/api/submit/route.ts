@@ -1,9 +1,16 @@
 export const dynamic = "force-dynamic";
 
-import { db, apiKeys, submissions, users, userBadges, userSessions } from "@klic/db";
-import { eq, and, sql } from "drizzle-orm";
-import { createHash } from "crypto";
+import {
+  apiKeys,
+  db,
+  submissions,
+  userBadges,
+  userSessions,
+  users,
+} from "@klic/db";
 import { calculateLevel } from "@klic/shared";
+import { createHash } from "crypto";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
 const dailyBreakdownSchema = z.object({
@@ -34,49 +41,58 @@ const sessionDataSchema = z.object({
   taskCategories: z.record(z.string(), z.number()).optional().default({}),
 });
 
-const rateLimitsSchema = z.object({
-  fiveHourUsedPct: z.number().nullable().default(null),
-  sevenDayUsedPct: z.number().nullable().default(null),
-  fiveHourResetsAt: z.number().nullable().default(null),
-  sevenDayResetsAt: z.number().nullable().default(null),
-  updatedAt: z.string().nullable().default(null),
-}).optional();
+const rateLimitsSchema = z
+  .object({
+    fiveHourUsedPct: z.number().nullable().default(null),
+    sevenDayUsedPct: z.number().nullable().default(null),
+    fiveHourResetsAt: z.number().nullable().default(null),
+    sevenDayResetsAt: z.number().nullable().default(null),
+    updatedAt: z.string().nullable().default(null),
+  })
+  .optional();
 
-const activitySchema = z.object({
-  sessionsCount: z.number().int().nonnegative(),
-  linesAdded: z.number().int().nonnegative(),
-  linesRemoved: z.number().int().nonnegative(),
-  commitsCount: z.number().int().nonnegative(),
-  pullRequestsCount: z.number().int().nonnegative(),
-  activeTimeSecs: z.number().int().nonnegative(),
-}).optional();
+const activitySchema = z
+  .object({
+    sessionsCount: z.number().int().nonnegative(),
+    linesAdded: z.number().int().nonnegative(),
+    linesRemoved: z.number().int().nonnegative(),
+    commitsCount: z.number().int().nonnegative(),
+    pullRequestsCount: z.number().int().nonnegative(),
+    activeTimeSecs: z.number().int().nonnegative(),
+  })
+  .optional();
 
-const submissionPayloadSchema = z.object({
-  totalTokens: z.number().nonnegative(),
-  totalCost: z.number().nonnegative(),
-  inputTokens: z.number().nonnegative(),
-  outputTokens: z.number().nonnegative(),
-  cacheCreationTokens: z.number().nonnegative(),
-  cacheReadTokens: z.number().nonnegative(),
-  modelsUsed: z.array(z.string()),
-  dailyBreakdown: z.array(dailyBreakdownSchema),
-  dateRange: z.object({
-    start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  }),
-  source: z.string().max(64).default("default"),
-  hostname: z.string().max(255).optional(),
-  activity: activitySchema,
-  sessions: z.array(sessionDataSchema).optional(),
-  rateLimits: rateLimitsSchema,
-}).refine((payload) => payload.dateRange.start <= payload.dateRange.end, {
-  message: "dateRange.start must be before or equal to dateRange.end",
-  path: ["dateRange"],
-});
+const submissionPayloadSchema = z
+  .object({
+    totalTokens: z.number().nonnegative(),
+    totalCost: z.number().nonnegative(),
+    inputTokens: z.number().nonnegative(),
+    outputTokens: z.number().nonnegative(),
+    cacheCreationTokens: z.number().nonnegative(),
+    cacheReadTokens: z.number().nonnegative(),
+    modelsUsed: z.array(z.string()),
+    dailyBreakdown: z.array(dailyBreakdownSchema),
+    dateRange: z.object({
+      start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    }),
+    source: z.string().max(64).default("default"),
+    hostname: z.string().max(255).optional(),
+    activity: activitySchema,
+    sessions: z.array(sessionDataSchema).optional(),
+    rateLimits: rateLimitsSchema,
+  })
+  .refine((payload) => payload.dateRange.start <= payload.dateRange.end, {
+    message: "dateRange.start must be before or equal to dateRange.end",
+    path: ["dateRange"],
+  });
 
 export async function POST(req: Request): Promise<Response> {
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "DATABASE_URL is not configured" }, { status: 503 });
+    return Response.json(
+      { error: "DATABASE_URL is not configured" },
+      { status: 503 },
+    );
   }
 
   try {
@@ -92,7 +108,7 @@ export async function POST(req: Request): Promise<Response> {
     if (!parsedPayload.success) {
       return Response.json(
         { error: "Invalid payload", details: parsedPayload.error.flatten() },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -109,27 +125,49 @@ export async function POST(req: Request): Promise<Response> {
     }
 
     const { level, totalTokens } = await db.transaction(async (tx) => {
-      await tx.update(apiKeys).set({ lastUsedAt: new Date() }).where(eq(apiKeys.id, foundKey.id));
+      await tx
+        .update(apiKeys)
+        .set({ lastUsedAt: new Date() })
+        .where(eq(apiKeys.id, foundKey.id));
 
       // Save rate limits to user row
       if (payload.rateLimits) {
-        await tx.update(users).set({
-          fiveHourUsedPct: payload.rateLimits.fiveHourUsedPct != null ? String(payload.rateLimits.fiveHourUsedPct) : null,
-          sevenDayUsedPct: payload.rateLimits.sevenDayUsedPct != null ? String(payload.rateLimits.sevenDayUsedPct) : null,
-          fiveHourResetsAt: payload.rateLimits.fiveHourResetsAt != null ? new Date(payload.rateLimits.fiveHourResetsAt * 1000) : null,
-          sevenDayResetsAt: payload.rateLimits.sevenDayResetsAt != null ? new Date(payload.rateLimits.sevenDayResetsAt * 1000) : null,
-          rateLimitUpdatedAt: payload.rateLimits.updatedAt ? new Date(payload.rateLimits.updatedAt) : new Date(),
-        }).where(eq(users.id, foundKey.userId));
+        await tx
+          .update(users)
+          .set({
+            fiveHourUsedPct:
+              payload.rateLimits.fiveHourUsedPct != null
+                ? String(payload.rateLimits.fiveHourUsedPct)
+                : null,
+            sevenDayUsedPct:
+              payload.rateLimits.sevenDayUsedPct != null
+                ? String(payload.rateLimits.sevenDayUsedPct)
+                : null,
+            fiveHourResetsAt:
+              payload.rateLimits.fiveHourResetsAt != null
+                ? new Date(payload.rateLimits.fiveHourResetsAt * 1000)
+                : null,
+            sevenDayResetsAt:
+              payload.rateLimits.sevenDayResetsAt != null
+                ? new Date(payload.rateLimits.sevenDayResetsAt * 1000)
+                : null,
+            rateLimitUpdatedAt: payload.rateLimits.updatedAt
+              ? new Date(payload.rateLimits.updatedAt)
+              : new Date(),
+          })
+          .where(eq(users.id, foundKey.userId));
       }
 
       // Replace only submissions from the same source (same computer)
       // Submissions from other computers are kept intact
-      await tx.delete(submissions).where(
-        and(
-          eq(submissions.userId, foundKey.userId),
-          eq(submissions.source, payload.source)
-        )
-      );
+      await tx
+        .delete(submissions)
+        .where(
+          and(
+            eq(submissions.userId, foundKey.userId),
+            eq(submissions.source, payload.source),
+          ),
+        );
 
       await tx.insert(submissions).values({
         userId: foundKey.userId,
@@ -200,22 +238,37 @@ export async function POST(req: Request): Promise<Response> {
       }
 
       const [result] = await tx
-        .select({ total: sql<number>`coalesce(sum(${submissions.totalTokens}), 0)` })
+        .select({
+          total: sql<number>`coalesce(sum(${submissions.totalTokens}), 0)`,
+        })
         .from(submissions)
         .where(eq(submissions.userId, foundKey.userId));
       const totalTokens = Number(result?.total ?? 0);
       const { level } = calculateLevel(totalTokens);
 
-      await tx.update(users).set({ level }).where(eq(users.id, foundKey.userId));
+      await tx
+        .update(users)
+        .set({ level })
+        .where(eq(users.id, foundKey.userId));
 
       const tokenBadges = await tx.query.badges.findMany();
       for (const badge of tokenBadges) {
-        const condition = badge.condition as { type?: string; threshold?: number };
-        if (condition.type !== "tokens" || typeof condition.threshold !== "number") continue;
+        const condition = badge.condition as {
+          type?: string;
+          threshold?: number;
+        };
+        if (
+          condition.type !== "tokens" ||
+          typeof condition.threshold !== "number"
+        )
+          continue;
         if (totalTokens < condition.threshold) continue;
 
         const existingBadge = await tx.query.userBadges.findFirst({
-          where: and(eq(userBadges.userId, foundKey.userId), eq(userBadges.badgeId, badge.id)),
+          where: and(
+            eq(userBadges.userId, foundKey.userId),
+            eq(userBadges.badgeId, badge.id),
+          ),
         });
 
         if (!existingBadge) {
@@ -229,7 +282,10 @@ export async function POST(req: Request): Promise<Response> {
       return { level, totalTokens };
     });
 
-    return Response.json({ success: true, level, totalTokens }, { status: 200 });
+    return Response.json(
+      { success: true, level, totalTokens },
+      { status: 200 },
+    );
   } catch (err) {
     console.error("Submit error:", err instanceof Error ? err.stack : err);
     return Response.json({ error: "Internal server error" }, { status: 500 });

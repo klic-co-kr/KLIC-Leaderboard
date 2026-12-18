@@ -1,13 +1,18 @@
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
-import { join, dirname } from "path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import os from "os";
+import { dirname, join } from "path";
 
 export interface CliConfig {
   apiKey: string;
   serverUrl: string;
 }
 
-export const CONFIG_PATH = join(os.homedir(), ".klic", "leaderboard", "config.json");
+export const CONFIG_PATH = join(
+  os.homedir(),
+  ".klic",
+  "leaderboard",
+  "config.json",
+);
 
 export function readConfig(): CliConfig | null {
   if (!existsSync(CONFIG_PATH)) return null;

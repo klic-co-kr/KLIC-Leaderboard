@@ -1,13 +1,16 @@
 export const dynamic = "force-dynamic";
 
-import { auth } from "@/auth";
 import { db, users } from "@klic/db";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { auth } from "@/auth";
 
 const linkAccountSchema = z.object({
   email: z.string().email(),
-  githubUsername: z.string().max(39).regex(/^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$/),
+  githubUsername: z
+    .string()
+    .max(39)
+    .regex(/^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$/),
 });
 
 export async function POST(req: Request): Promise<Response> {
@@ -19,7 +22,10 @@ export async function POST(req: Request): Promise<Response> {
   const body = await req.json().catch(() => null);
   const parsed = linkAccountSchema.safeParse(body);
   if (!parsed.success) {
-    return Response.json({ error: "Invalid input", details: parsed.error.flatten() }, { status: 400 });
+    return Response.json(
+      { error: "Invalid input", details: parsed.error.flatten() },
+      { status: 400 },
+    );
   }
 
   const { email, githubUsername } = parsed.data;

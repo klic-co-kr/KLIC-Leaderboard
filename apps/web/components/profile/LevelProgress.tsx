@@ -1,7 +1,17 @@
 import { calculateLevel, calculateTeamLevel } from "@klic/shared";
 
-export function LevelProgress({ totalTokens, locale, isTeam }: { totalTokens: number; locale: string; isTeam?: boolean }) {
-  const { level, info, progressPercent } = isTeam ? calculateTeamLevel(totalTokens) : calculateLevel(totalTokens);
+export function LevelProgress({
+  totalTokens,
+  locale,
+  isTeam,
+}: {
+  totalTokens: number;
+  locale: string;
+  isTeam?: boolean;
+}) {
+  const { level, info, progressPercent } = isTeam
+    ? calculateTeamLevel(totalTokens)
+    : calculateLevel(totalTokens);
   const name = locale === "ko" ? info.nameKo : info.nameEn;
   const message = locale === "ko" ? info.messageKo : info.messageEn;
 
@@ -20,7 +30,9 @@ export function LevelProgress({ totalTokens, locale, isTeam }: { totalTokens: nu
               style={{ width: `${progressPercent}%` }}
             />
           </div>
-          <p className="text-xs text-muted-foreground text-right">{progressPercent}%</p>
+          <p className="text-xs text-muted-foreground text-right">
+            {progressPercent}%
+          </p>
         </div>
       )}
     </div>

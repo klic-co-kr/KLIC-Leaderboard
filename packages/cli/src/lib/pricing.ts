@@ -1,6 +1,6 @@
 import * as fs from "fs";
-import * as path from "path";
 import * as os from "os";
+import * as path from "path";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // LiteLLM Dynamic Pricing Module
@@ -91,7 +91,9 @@ function saveCache(models: Record<string, ModelPricing>): void {
       models,
     };
 
-    fs.writeFileSync(cachePath, JSON.stringify(cache), "utf-8", { mode: 0o600 });
+    fs.writeFileSync(cachePath, JSON.stringify(cache), "utf-8", {
+      mode: 0o600,
+    });
   } catch {
     // Silently fail - pricing will still work from memory or fallback
   }
@@ -112,7 +114,9 @@ function extractClaudePricing(
     if (!key.startsWith("claude-")) continue;
 
     const inputCostPerToken = value.input_cost_per_token as number | undefined;
-    const outputCostPerToken = value.output_cost_per_token as number | undefined;
+    const outputCostPerToken = value.output_cost_per_token as
+      | number
+      | undefined;
 
     if (inputCostPerToken == null || outputCostPerToken == null) continue;
 
@@ -121,11 +125,19 @@ function extractClaudePricing(
     const output = outputCostPerToken * 1_000_000;
 
     // Cache pricing: LiteLLM provides cache_creation and cache_read costs
-    const cacheWritePerToken = value.cache_creation_input_token_cost as number | undefined;
-    const cacheReadPerToken = value.cache_read_input_token_cost as number | undefined;
+    const cacheWritePerToken = value.cache_creation_input_token_cost as
+      | number
+      | undefined;
+    const cacheReadPerToken = value.cache_read_input_token_cost as
+      | number
+      | undefined;
 
-    const cacheWrite = cacheWritePerToken != null ? cacheWritePerToken * 1_000_000 : input * 1.25;
-    const cacheRead = cacheReadPerToken != null ? cacheReadPerToken * 1_000_000 : input * 0.1;
+    const cacheWrite =
+      cacheWritePerToken != null
+        ? cacheWritePerToken * 1_000_000
+        : input * 1.25;
+    const cacheRead =
+      cacheReadPerToken != null ? cacheReadPerToken * 1_000_000 : input * 0.1;
 
     const pricing: ModelPricing = {
       input: Math.round(input * 1000) / 1000,
@@ -145,7 +157,11 @@ function extractClaudePricing(
 
     // Also store without version suffix like "-v1:0"
     const withoutVersion = key.replace(/-v\d+:\d+$/, "").replace(/-\d{8}$/, "");
-    if (withoutVersion !== key && withoutVersion !== withoutDate && !result[withoutVersion]) {
+    if (
+      withoutVersion !== key &&
+      withoutVersion !== withoutDate &&
+      !result[withoutVersion]
+    ) {
       result[withoutVersion] = pricing;
     }
   }
@@ -179,7 +195,10 @@ export async function initPricing(): Promise<void> {
     clearTimeout(timeout);
 
     if (response.ok) {
-      const rawData = (await response.json()) as Record<string, Record<string, unknown>>;
+      const rawData = (await response.json()) as Record<
+        string,
+        Record<string, unknown>
+      >;
       const extracted = extractClaudePricing(rawData);
 
       if (Object.keys(extracted).length > 0) {
@@ -217,7 +236,9 @@ function matchModel(model: string): ModelPricing {
     }
 
     // 3. Without version suffix
-    const withoutVersion = model.replace(/-v\d+:\d+$/, "").replace(/-\d{8}$/, "");
+    const withoutVersion = model
+      .replace(/-v\d+:\d+$/, "")
+      .replace(/-\d{8}$/, "");
     if (pricingData[withoutVersion]) {
       return pricingData[withoutVersion];
     }
@@ -269,5 +290,9 @@ export function estimateCost(
   const cacheWriteCost = (cacheCreationTokens / 1_000_000) * price.cacheWrite;
   const cacheReadCost = (cacheReadTokens / 1_000_000) * price.cacheRead;
 
-  return Math.round((inputCost + outputCost + cacheWriteCost + cacheReadCost) * 100) / 100;
+  return (
+    Math.round(
+      (inputCost + outputCost + cacheWriteCost + cacheReadCost) * 100,
+    ) / 100
+  );
 }

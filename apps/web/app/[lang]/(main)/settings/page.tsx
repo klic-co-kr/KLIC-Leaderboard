@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 
 export default function SettingsPage() {
   const [apiKey, setApiKey] = useState<string | null>(null);
@@ -50,6 +50,7 @@ export default function SettingsPage() {
           CLI에서 사용할 API 키입니다. 안전하게 보관하세요.
         </p>
         <button
+          type="button"
           onClick={generateKey}
           disabled={loading}
           className="px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm font-medium disabled:opacity-50 hover:bg-primary/90"
@@ -63,7 +64,8 @@ export default function SettingsPage() {
 
         {hasExistingKey && !apiKey && (
           <p className="text-sm text-yellow-500">
-            기존 API 키는 조회할 수 없습니다. 재발급 버튼을 눌러 새 키를 발급받으세요.
+            기존 API 키는 조회할 수 없습니다. 재발급 버튼을 눌러 새 키를
+            발급받으세요.
           </p>
         )}
 
@@ -75,12 +77,14 @@ export default function SettingsPage() {
                 {showKey ? apiKey : maskedKey}
               </code>
               <button
+                type="button"
                 onClick={() => setShowKey((v) => !v)}
                 className="px-3 py-2 rounded-md bg-muted text-muted-foreground text-sm font-medium hover:bg-muted/80 hover:text-foreground transition-colors shrink-0"
               >
                 {showKey ? "숨기기" : "보기"}
               </button>
               <button
+                type="button"
                 onClick={copyKey}
                 className="px-3 py-2 rounded-md bg-muted text-muted-foreground text-sm font-medium hover:bg-muted/80 hover:text-foreground transition-colors shrink-0"
               >
@@ -88,8 +92,11 @@ export default function SettingsPage() {
               </button>
             </div>
             <p className="text-xs text-muted-foreground">
-              터미널에서: <code className="text-muted-foreground">klic-leaderboard login</code> 실행
-              후 위 키를 붙여넣으세요.
+              터미널에서:{" "}
+              <code className="text-muted-foreground">
+                klic-leaderboard login
+              </code>{" "}
+              실행 후 위 키를 붙여넣으세요.
             </p>
           </div>
         )}

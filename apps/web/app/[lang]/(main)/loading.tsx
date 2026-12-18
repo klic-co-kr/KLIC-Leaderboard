@@ -11,12 +11,14 @@ export default function Loading() {
       <div className="space-y-3">
         <div className="h-10 bg-muted rounded" />
         {Array.from({ length: 8 }).map((_, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton placeholders
           <div key={i} className="h-12 bg-muted rounded" />
         ))}
       </div>
       <div className="space-y-3">
         <div className="h-10 bg-muted rounded" />
         {Array.from({ length: 4 }).map((_, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton placeholders
           <div key={i} className="h-12 bg-muted rounded" />
         ))}
       </div>

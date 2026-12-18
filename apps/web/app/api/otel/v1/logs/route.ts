@@ -36,7 +36,10 @@ export async function POST(req: Request): Promise<Response> {
 
   if (!ct.includes("json")) {
     console.log("[OTEL/logs] 415 bad content-type", ct);
-    return Response.json({ error: "Only application/json is supported" }, { status: 415 });
+    return Response.json(
+      { error: "Only application/json is supported" },
+      { status: 415 },
+    );
   }
 
   const body = await req.json().catch(() => null);

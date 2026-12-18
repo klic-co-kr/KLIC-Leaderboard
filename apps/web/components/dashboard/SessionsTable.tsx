@@ -1,5 +1,5 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
 
 interface SessionRow {
   sessionId: string;
@@ -22,11 +22,21 @@ const SOURCE_COLORS = [
   "bg-violet-100 text-violet-700 dark:bg-violet-900 dark:text-violet-300",
 ];
 
-function SourceBadge({ source, hostname }: { source: string; hostname: string | null }) {
+function SourceBadge({
+  source,
+  hostname,
+}: {
+  source: string;
+  hostname: string | null;
+}) {
   const safeSource = source || "default";
   // Assign color based on source string hash
-  const colorIdx = safeSource.split("").reduce((a, c) => a + c.charCodeAt(0), 0) % SOURCE_COLORS.length;
-  const displayLabel = hostname || (safeSource === "default" ? "PC" : safeSource.slice(0, 2).toUpperCase());
+  const colorIdx =
+    safeSource.split("").reduce((a, c) => a + c.charCodeAt(0), 0) %
+    SOURCE_COLORS.length;
+  const displayLabel =
+    hostname ||
+    (safeSource === "default" ? "PC" : safeSource.slice(0, 2).toUpperCase());
 
   return (
     <span
@@ -74,15 +84,25 @@ export function SessionsTable({ sessions }: { sessions: SessionRow[] }) {
 
   const sourceLabels = useMemo(() => {
     const sources = [...new Set(sessions.map((s) => s.source))];
-    return new Map(sources.map((src, i) => [src, sourceHostnames.get(src) || `기기 ${i + 1}`]));
+    return new Map(
+      sources.map((src, i) => [
+        src,
+        sourceHostnames.get(src) || `기기 ${i + 1}`,
+      ]),
+    );
   }, [sessions, sourceHostnames]);
 
   function toggleSort(key: SortKey) {
     if (sortKey === key) setDir(sortDir === "asc" ? "desc" : "asc");
-    else { setSortKey(key); setDir("desc"); }
+    else {
+      setSortKey(key);
+      setDir("desc");
+    }
     setPage(0);
   }
-  function setDir(d: "asc" | "desc") { setSortDir(d); }
+  function setDir(d: "asc" | "desc") {
+    setSortDir(d);
+  }
 
   const sorted = [...sessions].sort((a, b) => {
     let av: number, bv: number;
@@ -108,14 +128,19 @@ export function SessionsTable({ sessions }: { sessions: SessionRow[] }) {
         <table className="w-full text-sm">
           <thead className="bg-muted/50">
             <tr>
-              <th className="text-left px-3 py-2 font-medium text-muted-foreground">프로젝트</th>
+              <th className="text-left px-3 py-2 font-medium text-muted-foreground">
+                프로젝트
+              </th>
               <th
                 className="text-left px-3 py-2 font-medium text-muted-foreground cursor-pointer select-none hover:text-foreground"
                 onClick={() => toggleSort("sessionStart")}
               >
-                시작 시간<SortIcon k="sessionStart" />
+                시작 시간
+                <SortIcon k="sessionStart" />
               </th>
-              <th className="text-left px-3 py-2 font-medium text-muted-foreground">소요</th>
+              <th className="text-left px-3 py-2 font-medium text-muted-foreground">
+                소요
+              </th>
               <th
                 className="text-right px-3 py-2 font-medium text-muted-foreground cursor-pointer select-none hover:text-foreground"
                 onClick={() => toggleSort("turnsCount")}
@@ -126,33 +151,52 @@ export function SessionsTable({ sessions }: { sessions: SessionRow[] }) {
                 className="text-right px-3 py-2 font-medium text-muted-foreground cursor-pointer select-none hover:text-foreground"
                 onClick={() => toggleSort("totalTokens")}
               >
-                토큰<SortIcon k="totalTokens" />
+                토큰
+                <SortIcon k="totalTokens" />
               </th>
               <th
                 className="text-right px-3 py-2 font-medium text-muted-foreground cursor-pointer select-none hover:text-foreground"
                 onClick={() => toggleSort("totalCost")}
               >
-                비용<SortIcon k="totalCost" />
+                비용
+                <SortIcon k="totalCost" />
               </th>
-              <th className="text-left px-3 py-2 font-medium text-muted-foreground">모델</th>
-              <th className="text-center px-3 py-2 font-medium text-muted-foreground">기기</th>
+              <th className="text-left px-3 py-2 font-medium text-muted-foreground">
+                모델
+              </th>
+              <th className="text-center px-3 py-2 font-medium text-muted-foreground">
+                기기
+              </th>
             </tr>
           </thead>
           <tbody>
             {visible.map((s) => (
-              <tr key={s.sessionId} className="border-t border-border hover:bg-muted/30 transition-colors">
-                <td className="px-3 py-2 font-medium text-foreground max-w-[160px] truncate" title={s.projectName}>
+              <tr
+                key={s.sessionId}
+                className="border-t border-border hover:bg-muted/30 transition-colors"
+              >
+                <td
+                  className="px-3 py-2 font-medium text-foreground max-w-[160px] truncate"
+                  title={s.projectName}
+                >
                   {s.projectName || "알 수 없음"}
                 </td>
                 <td className="px-3 py-2 text-muted-foreground whitespace-nowrap">
                   {s.sessionStart
-                    ? s.sessionStart.toLocaleDateString("ko-KR", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+                    ? s.sessionStart.toLocaleDateString("ko-KR", {
+                        month: "2-digit",
+                        day: "2-digit",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })
                     : "-"}
                 </td>
                 <td className="px-3 py-2 text-muted-foreground whitespace-nowrap">
                   {formatDuration(s.sessionStart, s.sessionEnd)}
                 </td>
-                <td className="px-3 py-2 text-right font-mono text-foreground">{s.turnsCount}</td>
+                <td className="px-3 py-2 text-right font-mono text-foreground">
+                  {s.turnsCount}
+                </td>
                 <td className="px-3 py-2 text-right font-mono text-foreground">
                   {s.totalTokens >= 1_000_000
                     ? `${(s.totalTokens / 1_000_000).toFixed(1)}M`
@@ -164,20 +208,29 @@ export function SessionsTable({ sessions }: { sessions: SessionRow[] }) {
                 <td className="px-3 py-2">
                   <div className="flex gap-1 flex-wrap">
                     {s.modelsUsed.map((m) => (
-                      <span key={m} className="text-xs bg-muted rounded px-1.5 py-0.5 text-muted-foreground">
+                      <span
+                        key={m}
+                        className="text-xs bg-muted rounded px-1.5 py-0.5 text-muted-foreground"
+                      >
                         {shortModel(m)}
                       </span>
                     ))}
                   </div>
                 </td>
                 <td className="px-3 py-2 text-center">
-                  <SourceBadge source={s.source ?? "default"} hostname={s.hostname} />
+                  <SourceBadge
+                    source={s.source ?? "default"}
+                    hostname={s.hostname}
+                  />
                 </td>
               </tr>
             ))}
             {visible.length === 0 && (
               <tr>
-                <td colSpan={8} className="px-3 py-8 text-center text-muted-foreground">
+                <td
+                  colSpan={8}
+                  className="px-3 py-8 text-center text-muted-foreground"
+                >
                   세션 데이터가 없습니다
                 </td>
               </tr>
@@ -189,19 +242,28 @@ export function SessionsTable({ sessions }: { sessions: SessionRow[] }) {
         <div className="flex items-center justify-between px-3 py-2 border-t border-border bg-muted/20">
           <div className="flex items-center gap-3">
             <span className="text-xs text-muted-foreground">
-              {sorted.length}개 세션 중 {page * pageSize + 1}–{Math.min((page + 1) * pageSize, sorted.length)}
+              {sorted.length}개 세션 중 {page * pageSize + 1}–
+              {Math.min((page + 1) * pageSize, sorted.length)}
             </span>
             {/* Source legend */}
             <div className="flex gap-2">
               {[...sourceLabels.entries()].map(([src, label]) => (
-                <span key={src} className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <SourceBadge source={src} hostname={sourceHostnames.get(src) ?? null} /> {label}
+                <span
+                  key={src}
+                  className="flex items-center gap-1 text-xs text-muted-foreground"
+                >
+                  <SourceBadge
+                    source={src}
+                    hostname={sourceHostnames.get(src) ?? null}
+                  />{" "}
+                  {label}
                 </span>
               ))}
             </div>
           </div>
           <div className="flex gap-1">
             <button
+              type="button"
               onClick={() => setPage((p) => Math.max(0, p - 1))}
               disabled={page === 0}
               className="text-xs px-2 py-1 rounded border border-border disabled:opacity-40 hover:bg-muted transition-colors"
@@ -209,6 +271,7 @@ export function SessionsTable({ sessions }: { sessions: SessionRow[] }) {
               이전
             </button>
             <button
+              type="button"
               onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
               disabled={page >= totalPages - 1}
               className="text-xs px-2 py-1 rounded border border-border disabled:opacity-40 hover:bg-muted transition-colors"

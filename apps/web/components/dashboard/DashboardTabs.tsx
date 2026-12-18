@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { SessionsTable } from "./SessionsTable";
-import { ProjectsTable } from "./ProjectsTable";
-import { DailyBarChart } from "./DailyBarChart";
-import { ModelPieChart } from "@/components/profile/ModelPieChart";
-import { ToolUsageBarChart } from "./ToolUsageBarChart";
-import { TaskCategoryPieChart } from "./TaskCategoryPieChart";
 import type { DailyBreakdown } from "@klic/shared";
+import { useState } from "react";
+import { ModelPieChart } from "@/components/profile/ModelPieChart";
+import { DailyBarChart } from "./DailyBarChart";
+import { ProjectsTable } from "./ProjectsTable";
+import { SessionsTable } from "./SessionsTable";
+import { TaskCategoryPieChart } from "./TaskCategoryPieChart";
+import { ToolUsageBarChart } from "./ToolUsageBarChart";
 
 interface SessionRow {
   sessionId: string;
@@ -41,7 +41,15 @@ interface DashboardTabsProps {
 
 type TabKey = "overview" | "sessions" | "projects";
 
-export function DashboardTabs({ stats, dailyData, modelData, toolData, taskData, projects, sessions }: DashboardTabsProps) {
+export function DashboardTabs({
+  stats,
+  dailyData,
+  modelData,
+  toolData,
+  taskData,
+  projects,
+  sessions,
+}: DashboardTabsProps) {
   const [tab, setTab] = useState<TabKey>("overview");
 
   const tabs: { key: TabKey; label: string }[] = [
@@ -55,9 +63,15 @@ export function DashboardTabs({ stats, dailyData, modelData, toolData, taskData,
       {/* Stats grid - always visible */}
       <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
         {stats.map((s) => (
-          <div key={s.label} className="rounded-lg border border-border p-3 space-y-1" title={s.tooltip ?? ""}>
+          <div
+            key={s.label}
+            className="rounded-lg border border-border p-3 space-y-1"
+            title={s.tooltip ?? ""}
+          >
             <p className="text-xs text-muted-foreground">{s.label}</p>
-            <p className="text-lg font-bold font-mono text-foreground">{s.value}</p>
+            <p className="text-lg font-bold font-mono text-foreground">
+              {s.value}
+            </p>
           </div>
         ))}
       </div>
@@ -67,6 +81,7 @@ export function DashboardTabs({ stats, dailyData, modelData, toolData, taskData,
         {tabs.map((t) => (
           <button
             key={t.key}
+            type="button"
             onClick={() => setTab(t.key)}
             className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px ${
               tab === t.key
@@ -97,32 +112,28 @@ export function DashboardTabs({ stats, dailyData, modelData, toolData, taskData,
             {modelData.length > 0 && (
               <ModelPieChart data={modelData} title="모델별 토큰 비중" />
             )}
-            {projects.length > 0 && (
-              <ProjectsTable projects={projects} />
-            )}
+            {projects.length > 0 && <ProjectsTable projects={projects} />}
           </div>
         </div>
       )}
 
-      {tab === "sessions" && (
-        sessions.length > 0 ? (
+      {tab === "sessions" &&
+        (sessions.length > 0 ? (
           <SessionsTable sessions={sessions} />
         ) : (
           <div className="rounded-lg border border-border p-8 text-center text-muted-foreground text-sm">
             세션 데이터가 없습니다
           </div>
-        )
-      )}
+        ))}
 
-      {tab === "projects" && (
-        projects.length > 0 ? (
+      {tab === "projects" &&
+        (projects.length > 0 ? (
           <ProjectsTable projects={projects} />
         ) : (
           <div className="rounded-lg border border-border p-8 text-center text-muted-foreground text-sm">
             프로젝트 데이터가 없습니다
           </div>
-        )
-      )}
+        ))}
     </div>
   );
 }

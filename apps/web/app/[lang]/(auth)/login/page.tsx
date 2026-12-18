@@ -1,5 +1,5 @@
-import { signIn } from "@/auth";
 import { getTranslations } from "next-intl/server";
+import { signIn } from "@/auth";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 
 export const dynamic = "force-dynamic";
@@ -12,8 +12,12 @@ export default async function LoginPage({
   const { lang } = await params;
   const t = await getTranslations({ locale: lang, namespace: "auth" });
 
-  const hasGoogle = !!(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
-  const hasGitHub = !!(process.env.AUTH_GITHUB_ID && process.env.AUTH_GITHUB_SECRET);
+  const hasGoogle = !!(
+    process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET
+  );
+  const hasGitHub = !!(
+    process.env.AUTH_GITHUB_ID && process.env.AUTH_GITHUB_SECRET
+  );
 
   const signInWithGoogle = async () => {
     "use server";
@@ -34,13 +38,16 @@ export default async function LoginPage({
       </div>
       <div className="w-full max-w-sm space-y-6 p-8 rounded-xl border border-border bg-card shadow-sm">
         <div className="text-center space-y-2">
-          <h1 className="text-2xl font-bold text-foreground">{t("loginTitle")}</h1>
+          <h1 className="text-2xl font-bold text-foreground">
+            {t("loginTitle")}
+          </h1>
           <p className="text-muted-foreground text-sm">{t("loginSubtitle")}</p>
         </div>
 
         {!hasGoogle && !hasGitHub && (
           <p className="text-center text-sm text-muted-foreground">
-            OAuth providers not configured. Set AUTH_GOOGLE_ID/SECRET or AUTH_GITHUB_ID/SECRET in .env
+            OAuth providers not configured. Set AUTH_GOOGLE_ID/SECRET or
+            AUTH_GITHUB_ID/SECRET in .env
           </p>
         )}
 

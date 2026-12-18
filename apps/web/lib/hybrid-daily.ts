@@ -42,9 +42,11 @@ export async function getOtelDailyForUser(
     FROM otel_events
     WHERE user_id = ${userId}
       AND event_name = 'api_request'
-      ${range
-        ? sql`AND observed_at::date BETWEEN ${range.startDate}::date AND ${range.endDate}::date`
-        : sql``}
+      ${
+        range
+          ? sql`AND observed_at::date BETWEEN ${range.startDate}::date AND ${range.endDate}::date`
+          : sql``
+      }
     GROUP BY observed_at::date
   `);
 

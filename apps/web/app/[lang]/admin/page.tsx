@@ -1,10 +1,10 @@
-import { getTranslations } from "next-intl/server";
-import { db, users, submissions } from "@klic/db";
+import { db, submissions, users } from "@klic/db";
 import { sql } from "drizzle-orm";
-import { auth } from "@/auth";
-import { redirect } from "next/navigation";
-import { ResetThrottleButton } from "./ResetThrottleButton";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { auth } from "@/auth";
+import { ResetThrottleButton } from "./ResetThrottleButton";
 
 export default async function AdminPage({
   params,
@@ -27,7 +27,7 @@ export default async function AdminPage({
     })
     .from(users)
     .leftJoin(submissions, sql`${submissions.userId} = ${users.id}`)
-    .groupBy(users.department, users.team)  // DB column is `team`, stores orgUnit value
+    .groupBy(users.department, users.team) // DB column is `team`, stores orgUnit value
     .orderBy(sql`sum(${submissions.totalCost}::numeric) DESC NULLS LAST`);
 
   const currentMonth = new Date().toISOString().slice(0, 7);
@@ -55,7 +55,11 @@ export default async function AdminPage({
   `);
   const rt = realtime[0];
 
-  const modelCosts = await db.execute<{ model: string; cost: string; calls: string }>(sql`
+  const modelCosts = await db.execute<{
+    model: string;
+    cost: string;
+    calls: string;
+  }>(sql`
     SELECT
       coalesce(attrs->>'model', 'unknown') AS model,
       sum((attrs->>'cost_usd')::numeric) AS cost,
@@ -122,46 +126,67 @@ export default async function AdminPage({
       <section className="space-y-4">
         <div className="flex items-baseline justify-between">
           <h2 className="text-lg font-semibold text-white">실시간 (OTel)</h2>
-          <span className="text-xs text-neutral-400">Claude Code에서 직접 수신 · {Number(rt?.sending_users ?? 0)}명 전송 중 (24h)</span>
+          <span className="text-xs text-neutral-400">
+            Claude Code에서 직접 수신 · {Number(rt?.sending_users ?? 0)}명 전송
+            중 (24h)
+          </span>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
           <div className="rounded-lg border border-neutral-800 p-4">
             <div className="text-xs text-neutral-400">활성 사용자</div>
-            <div className="mt-1 font-mono text-lg text-white">{Number(rt?.active_users_5m ?? 0)}</div>
+            <div className="mt-1 font-mono text-lg text-white">
+              {Number(rt?.active_users_5m ?? 0)}
+            </div>
             <div className="text-[11px] text-neutral-500 mt-0.5">최근 5분</div>
           </div>
           <div className="rounded-lg border border-neutral-800 p-4">
             <div className="text-xs text-neutral-400">API 호출 (1h)</div>
-            <div className="mt-1 font-mono text-lg text-white">{Number(rt?.api_calls_1h ?? 0).toLocaleString()}</div>
+            <div className="mt-1 font-mono text-lg text-white">
+              {Number(rt?.api_calls_1h ?? 0).toLocaleString()}
+            </div>
           </div>
           <div className="rounded-lg border border-neutral-800 p-4">
             <div className="text-xs text-neutral-400">에러율 (24h)</div>
-            <div className="mt-1 font-mono text-lg text-white">{errorRate24h.toFixed(1)}%</div>
-            <div className="text-[11px] text-neutral-500 mt-0.5">{apiErrors24h}/{apiCalls24h.toLocaleString()}</div>
+            <div className="mt-1 font-mono text-lg text-white">
+              {errorRate24h.toFixed(1)}%
+            </div>
+            <div className="text-[11px] text-neutral-500 mt-0.5">
+              {apiErrors24h}/{apiCalls24h.toLocaleString()}
+            </div>
           </div>
           <div className="rounded-lg border border-neutral-800 p-4">
             <div className="text-xs text-neutral-400">실시간 비용 (24h)</div>
-            <div className="mt-1 font-mono text-lg text-white">${Number(rt?.cost_24h ?? 0).toFixed(2)}</div>
+            <div className="mt-1 font-mono text-lg text-white">
+              ${Number(rt?.cost_24h ?? 0).toFixed(2)}
+            </div>
           </div>
           <div className="rounded-lg border border-neutral-800 p-4">
             <div className="text-xs text-neutral-400">프롬프트 (24h)</div>
-            <div className="mt-1 font-mono text-lg text-white">{Number(rt?.prompts_24h ?? 0).toLocaleString()}</div>
+            <div className="mt-1 font-mono text-lg text-white">
+              {Number(rt?.prompts_24h ?? 0).toLocaleString()}
+            </div>
           </div>
         </div>
 
         <div className="grid md:grid-cols-2 gap-4">
           <div className="rounded-lg border border-neutral-800 p-4 space-y-2">
-            <h3 className="text-sm font-medium text-neutral-300">모델별 비용 (24h)</h3>
+            <h3 className="text-sm font-medium text-neutral-300">
+              모델별 비용 (24h)
+            </h3>
             {modelCosts.length === 0 ? (
               <p className="text-xs text-neutral-500">데이터 없음</p>
             ) : (
               <div className="divide-y divide-neutral-800">
                 {modelCosts.map((m) => (
-                  <div key={m.model} className="flex items-center justify-between py-2 text-sm">
+                  <div
+                    key={m.model}
+                    className="flex items-center justify-between py-2 text-sm"
+                  >
                     <span className="text-neutral-200">{m.model}</span>
                     <span className="font-mono text-neutral-400">
-                      ${Number(m.cost).toFixed(2)} · {Number(m.calls).toLocaleString()}회
+                      ${Number(m.cost).toFixed(2)} ·{" "}
+                      {Number(m.calls).toLocaleString()}회
                     </span>
                   </div>
                 ))}
@@ -170,20 +195,31 @@ export default async function AdminPage({
           </div>
 
           <div className="rounded-lg border border-neutral-800 p-4 space-y-2">
-            <h3 className="text-sm font-medium text-neutral-300">상위 활동 유저 (24h)</h3>
+            <h3 className="text-sm font-medium text-neutral-300">
+              상위 활동 유저 (24h)
+            </h3>
             {topUsers.length === 0 ? (
               <p className="text-xs text-neutral-500">데이터 없음</p>
             ) : (
               <div className="divide-y divide-neutral-800">
                 {topUsers.map((u) => (
-                  <div key={u.user_id} className="flex items-center justify-between py-2 text-sm">
-                    <Link href={`/${lang}/profile/${u.email.split("@")[0]}`} className="text-neutral-200 hover:underline truncate">
+                  <div
+                    key={u.user_id}
+                    className="flex items-center justify-between py-2 text-sm"
+                  >
+                    <Link
+                      href={`/${lang}/profile/${u.email.split("@")[0]}`}
+                      className="text-neutral-200 hover:underline truncate"
+                    >
                       {u.name ?? u.email}
                     </Link>
                     <span className="font-mono text-neutral-400 whitespace-nowrap">
-                      {Number(u.calls).toLocaleString()}회 · ${Number(u.cost).toFixed(2)}
+                      {Number(u.calls).toLocaleString()}회 · $
+                      {Number(u.cost).toFixed(2)}
                       {Number(u.errors) > 0 && (
-                        <span className="text-red-400 ml-1">({Number(u.errors)}에러)</span>
+                        <span className="text-red-400 ml-1">
+                          ({Number(u.errors)}에러)
+                        </span>
                       )}
                     </span>
                   </div>
@@ -207,10 +243,17 @@ export default async function AdminPage({
           </thead>
           <tbody className="divide-y divide-neutral-800">
             {stats.map((s, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: read-only summary table, rows are static
               <tr key={i} className="hover:bg-neutral-800/30">
-                <td className="px-4 py-3 text-neutral-300">{s.department ?? "-"}</td>
-                <td className="px-4 py-3 text-neutral-300">{s.orgUnit ?? "-"}</td>
-                <td className="px-4 py-3 text-right text-neutral-300">{s.userCount}</td>
+                <td className="px-4 py-3 text-neutral-300">
+                  {s.department ?? "-"}
+                </td>
+                <td className="px-4 py-3 text-neutral-300">
+                  {s.orgUnit ?? "-"}
+                </td>
+                <td className="px-4 py-3 text-right text-neutral-300">
+                  {s.userCount}
+                </td>
                 <td className="px-4 py-3 text-right font-mono text-neutral-300">
                   {(Number(s.totalTokens) / 1_000_000).toFixed(2)}M
                 </td>

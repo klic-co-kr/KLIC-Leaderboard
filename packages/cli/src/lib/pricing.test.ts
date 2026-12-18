@@ -17,14 +17,24 @@ describe("pricing", () => {
   it("returns fallback pricing when not initialized", async () => {
     const { estimateCost } = await import("./pricing");
     // Sonnet fallback: input=$3/M, output=$15/M
-    const cost = estimateCost("claude-sonnet-4-5-20250514", 1_000_000, 1_000_000);
+    const cost = estimateCost(
+      "claude-sonnet-4-5-20250514",
+      1_000_000,
+      1_000_000,
+    );
     expect(cost).toBe(18); // 3 + 15
   });
 
   it("calculates cost with cache tokens", async () => {
     const { estimateCost } = await import("./pricing");
     // Default fallback: input=$3, output=$15, cacheWrite=$3.75, cacheRead=$0.30
-    const cost = estimateCost("some-unknown-model", 1_000_000, 0, 1_000_000, 1_000_000);
+    const cost = estimateCost(
+      "some-unknown-model",
+      1_000_000,
+      0,
+      1_000_000,
+      1_000_000,
+    );
     expect(cost).toBe(7.05); // 3 + 0 + 3.75 + 0.30
   });
 

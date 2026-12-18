@@ -1,9 +1,15 @@
-import * as fs from "fs";
-import * as path from "path";
-import * as os from "os";
-import * as crypto from "crypto";
-import type { ActivityMetrics, DailyBreakdown, RateLimits, SessionData, SubmissionPayload } from "@klic/shared";
+import type {
+  ActivityMetrics,
+  DailyBreakdown,
+  RateLimits,
+  SessionData,
+  SubmissionPayload,
+} from "@klic/shared";
 import { classifyTurn } from "@klic/shared";
+import * as crypto from "crypto";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
 import { estimateCost } from "./pricing";
 
 /** Format a Date as KST (UTC+9) date string YYYY-MM-DD */
@@ -119,12 +125,16 @@ function getOrCreateSourceId(): string {
       const existing = fs.readFileSync(filePath, "utf-8").trim();
       if (existing.length > 0) return existing;
     }
-  } catch { /* fall through to create */ }
+  } catch {
+    /* fall through to create */
+  }
 
   const id = crypto.randomUUID();
   try {
     fs.writeFileSync(filePath, id, "utf-8", { mode: 0o600 });
-  } catch { /* ignore write errors */ }
+  } catch {
+    /* ignore write errors */
+  }
   return id;
 }
 
@@ -154,8 +164,10 @@ function readRateLimits(): RateLimits | null {
     return {
       fiveHourUsedPct: fiveHourPct !== null ? Number(fiveHourPct) : null,
       sevenDayUsedPct: sevenDayPct !== null ? Number(sevenDayPct) : null,
-      fiveHourResetsAt: fiveHourResetsAt !== null ? Number(fiveHourResetsAt) : null,
-      sevenDayResetsAt: sevenDayResetsAt !== null ? Number(sevenDayResetsAt) : null,
+      fiveHourResetsAt:
+        fiveHourResetsAt !== null ? Number(fiveHourResetsAt) : null,
+      sevenDayResetsAt:
+        sevenDayResetsAt !== null ? Number(sevenDayResetsAt) : null,
       updatedAt: timestamp,
     };
   } catch {
@@ -186,7 +198,10 @@ export function getSessionPathDebugInfo(): {
   }
 
   return {
-    searchedPaths: pathsToCheck.map((p) => ({ path: p, exists: fs.existsSync(p) })),
+    searchedPaths: pathsToCheck.map((p) => ({
+      path: p,
+      exists: fs.existsSync(p),
+    })),
     platform: process.platform,
   };
 }
@@ -207,9 +222,7 @@ export function hasAnySessions(): boolean {
         if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
         if (findJsonlFiles(path.join(dir, entry.name)).length > 0) return true;
       }
-    } catch {
-      continue;
-    }
+    } catch {}
   }
   return false;
 }
@@ -221,7 +234,9 @@ export function hasAnySessions(): boolean {
  * parses assistant events for token usage, estimates cost via pricing module,
  * and aggregates into the shape expected by the /api/submit endpoint.
  */
-export function scanAllProjects(options: ScanOptions = {}): SubmissionPayload | null {
+export function scanAllProjects(
+  options: ScanOptions = {},
+): SubmissionPayload | null {
   const projectsDirs = options._projectsDirsOverride ?? getClaudeProjectsDirs();
   if (projectsDirs.length === 0) return null;
 
@@ -284,30 +299,47 @@ export function scanAllProjects(options: ScanOptions = {}): SubmissionPayload | 
       for (const entry of entries) {
         if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
         // Skip plugin/observer directories (check raw dir name before dash-to-slash decode)
-        if (SKIP_DIR_PATTERNS.some((p) => entry.name.includes(p.replace(/\//g, "-")))) continue;
+        if (
+          SKIP_DIR_PATTERNS.some((p) =>
+            entry.name.includes(p.replace(/\//g, "-")),
+          )
+        )
+          continue;
         const files = findJsonlFiles(path.join(projectsDir, entry.name));
-        for (const f of files) rawJsonlFiles.push({ filePath: f, projectDirName: entry.name });
+        for (const f of files)
+          rawJsonlFiles.push({ filePath: f, projectDirName: entry.name });
       }
-    } catch {
-      continue;
-    }
+    } catch {}
   }
 
   // Deduplicate by session id (keep path + projectDirName of most recent)
-  const sessionFileMap = new Map<string, { filePath: string; projectDirName: string; mtimeMs: number }>();
+  const sessionFileMap = new Map<
+    string,
+    { filePath: string; projectDirName: string; mtimeMs: number }
+  >();
   const noIdFiles: Array<{ filePath: string; projectDirName: string }> = [];
   for (const { filePath, projectDirName } of rawJsonlFiles) {
     const sessionId = extractSessionId(filePath);
-    if (!sessionId) { noIdFiles.push({ filePath, projectDirName }); continue; }
+    if (!sessionId) {
+      noIdFiles.push({ filePath, projectDirName });
+      continue;
+    }
     let mtimeMs = 0;
-    try { mtimeMs = fs.statSync(filePath).mtimeMs; } catch { /* treat as oldest */ }
+    try {
+      mtimeMs = fs.statSync(filePath).mtimeMs;
+    } catch {
+      /* treat as oldest */
+    }
     const existing = sessionFileMap.get(sessionId);
     if (!existing || mtimeMs > existing.mtimeMs) {
       sessionFileMap.set(sessionId, { filePath, projectDirName, mtimeMs });
     }
   }
   const allJsonlEntries: Array<{ filePath: string; projectDirName: string }> = [
-    ...Array.from(sessionFileMap.entries()).map(([, v]) => ({ filePath: v.filePath, projectDirName: v.projectDirName })),
+    ...Array.from(sessionFileMap.entries()).map(([, v]) => ({
+      filePath: v.filePath,
+      projectDirName: v.projectDirName,
+    })),
     ...noIdFiles,
   ];
 
@@ -321,10 +353,12 @@ export function scanAllProjects(options: ScanOptions = {}): SubmissionPayload | 
     // Decode project name from directory name (dashes replace slashes in path encoding)
     // e.g. "-Users-user-DEV-MyProject" → "MyProject"
     const decodedPath = projectDirName.replace(/^-/, "/").replace(/-/g, "/");
-    const projectName = decodedPath.split("/").filter(Boolean).pop() ?? projectDirName;
+    const projectName =
+      decodedPath.split("/").filter(Boolean).pop() ?? projectDirName;
 
     // Session ID from file path map
-    const sessionId = extractSessionId(filePath) ?? path.basename(filePath, ".jsonl");
+    const sessionId =
+      extractSessionId(filePath) ?? path.basename(filePath, ".jsonl");
 
     try {
       const content = fs.readFileSync(filePath, "utf-8");
@@ -354,14 +388,18 @@ export function scanAllProjects(options: ScanOptions = {}): SubmissionPayload | 
           if (event.type === "user") {
             const msg = event.message?.content;
             if (typeof msg === "string") currentUserMessage = msg;
-            else if (Array.isArray(msg)) currentUserMessage = msg.map((b: { text?: string }) => b.text ?? "").join("");
+            else if (Array.isArray(msg))
+              currentUserMessage = msg
+                .map((b: { text?: string }) => b.text ?? "")
+                .join("");
           }
 
           if (event.type === "assistant" && event.message?.usage) {
             // Skip synthetic/plugin events
             if ((event.message.model || "") === "<synthetic>") continue;
             // Skip events older than cutoff
-            if (cutoffDate && event.timestamp && event.timestamp < cutoffDate) continue;
+            if (cutoffDate && event.timestamp && event.timestamp < cutoffDate)
+              continue;
 
             const usage = event.message.usage;
             const model = event.message.model || "unknown";
@@ -381,11 +419,18 @@ export function scanAllProjects(options: ScanOptions = {}): SubmissionPayload | 
             sesCacheRead += cacheRead;
             sesTurns++;
 
-            const messageCost = estimateCost(model, inputTokens, outputTokens, cacheCreation, cacheRead);
+            const messageCost = estimateCost(
+              model,
+              inputTokens,
+              outputTokens,
+              cacheCreation,
+              cacheRead,
+            );
             totalCost += messageCost;
             sesCost += messageCost;
 
-            const messageTokens = inputTokens + outputTokens + cacheCreation + cacheRead;
+            const messageTokens =
+              inputTokens + outputTokens + cacheCreation + cacheRead;
             models[model] = (models[model] || 0) + messageTokens;
             sesModels[model] = (sesModels[model] || 0) + messageTokens;
 
@@ -424,24 +469,33 @@ export function scanAllProjects(options: ScanOptions = {}): SubmissionPayload | 
               day.models[model] = (day.models[model] || 0) + messageTokens;
 
               // Track overall date range
-              if (!firstTimestamp || event.timestamp < firstTimestamp) firstTimestamp = event.timestamp;
-              if (!lastTimestamp || event.timestamp > lastTimestamp) lastTimestamp = event.timestamp;
+              if (!firstTimestamp || event.timestamp < firstTimestamp)
+                firstTimestamp = event.timestamp;
+              if (!lastTimestamp || event.timestamp > lastTimestamp)
+                lastTimestamp = event.timestamp;
 
               // Track session timestamps
-              if (!sesFirstTs || event.timestamp < sesFirstTs) sesFirstTs = event.timestamp;
-              if (!sesLastTs || event.timestamp > sesLastTs) sesLastTs = event.timestamp;
+              if (!sesFirstTs || event.timestamp < sesFirstTs)
+                sesFirstTs = event.timestamp;
+              if (!sesLastTs || event.timestamp > sesLastTs)
+                sesLastTs = event.timestamp;
             }
 
             // Extract activity metrics from tool_use blocks + count all tools
             const contentBlocks = event.message?.content;
             if (Array.isArray(contentBlocks)) {
               for (const block of contentBlocks) {
-                if (block.type !== "tool_use" && block.type !== "server_tool_use") continue;
+                if (
+                  block.type !== "tool_use" &&
+                  block.type !== "server_tool_use"
+                )
+                  continue;
 
                 // Count all tool invocations (core tools + MCP via server_tool_use)
-                const toolName = block.type === "server_tool_use"
-                  ? `mcp__${block.name}`
-                  : block.name;
+                const toolName =
+                  block.type === "server_tool_use"
+                    ? `mcp__${block.name}`
+                    : block.name;
                 sesToolCounts[toolName] = (sesToolCounts[toolName] ?? 0) + 1;
 
                 if (block.name === "Bash") {
@@ -460,10 +514,14 @@ export function scanAllProjects(options: ScanOptions = {}): SubmissionPayload | 
                   const lineCount = fileContent.split("\n").length;
                   totalLinesAdded += lineCount;
                   if (eventDate) dailyData[eventDate].linesAdded += lineCount;
-                } else if (block.name === "Edit" || block.name === "MultiEdit") {
-                  const edits = block.name === "MultiEdit"
-                    ? (block.input?.edits ?? [])
-                    : [block.input];
+                } else if (
+                  block.name === "Edit" ||
+                  block.name === "MultiEdit"
+                ) {
+                  const edits =
+                    block.name === "MultiEdit"
+                      ? (block.input?.edits ?? [])
+                      : [block.input];
                   for (const edit of edits) {
                     if (!edit) continue;
                     const oldStr: string = edit.old_string ?? "";
@@ -491,7 +549,8 @@ export function scanAllProjects(options: ScanOptions = {}): SubmissionPayload | 
                 bashCommands: currentTurnBashCommands,
                 userMessage: currentUserMessage,
               });
-              sesTaskCategories[category] = (sesTaskCategories[category] ?? 0) + 1;
+              sesTaskCategories[category] =
+                (sesTaskCategories[category] ?? 0) + 1;
               currentTurnToolNames = [];
               currentTurnBashCommands = [];
               currentUserMessage = "";
@@ -505,7 +564,8 @@ export function scanAllProjects(options: ScanOptions = {}): SubmissionPayload | 
       // Accumulate active time for this session
       if (sesFirstTs && sesLastTs) {
         const diffSecs = Math.round(
-          (new Date(sesLastTs).getTime() - new Date(sesFirstTs).getTime()) / 1000
+          (new Date(sesLastTs).getTime() - new Date(sesFirstTs).getTime()) /
+            1000,
         );
         if (diffSecs > 0) {
           totalActiveTimeSecs += diffSecs;
@@ -513,15 +573,19 @@ export function scanAllProjects(options: ScanOptions = {}): SubmissionPayload | 
           const startDate = new Date(sesFirstTs).toISOString().split("T")[0];
           const endDate = new Date(sesLastTs).toISOString().split("T")[0];
           if (startDate === endDate) {
-            if (dailyData[startDate]) dailyData[startDate].activeTimeSecs += diffSecs;
+            if (dailyData[startDate])
+              dailyData[startDate].activeTimeSecs += diffSecs;
           } else {
             // Distribute evenly across spanned days
             const start = new Date(startDate);
             const end = new Date(endDate);
-            const dayCount = Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+            const dayCount =
+              Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
             const perDay = Math.floor(diffSecs / dayCount);
             for (let d = 0; d < dayCount; d++) {
-              const dayStr = new Date(start.getTime() + d * 86_400_000).toISOString().split("T")[0];
+              const dayStr = new Date(start.getTime() + d * 86_400_000)
+                .toISOString()
+                .split("T")[0];
               if (dailyData[dayStr]) dailyData[dayStr].activeTimeSecs += perDay;
             }
           }
@@ -529,7 +593,8 @@ export function scanAllProjects(options: ScanOptions = {}): SubmissionPayload | 
       }
 
       // Record session data (only if it had any tokens)
-      const sesTotalTokens = sesInputTokens + sesOutputTokens + sesCacheCreation + sesCacheRead;
+      const sesTotalTokens =
+        sesInputTokens + sesOutputTokens + sesCacheCreation + sesCacheRead;
       if (sesTotalTokens > 0) {
         sessionsList.push({
           sessionId,
@@ -557,7 +622,8 @@ export function scanAllProjects(options: ScanOptions = {}): SubmissionPayload | 
     }
   }
 
-  const totalTokens = totalInputTokens + totalOutputTokens + totalCacheCreation + totalCacheRead;
+  const totalTokens =
+    totalInputTokens + totalOutputTokens + totalCacheCreation + totalCacheRead;
   if (totalTokens === 0) return null;
 
   // Build daily breakdown
@@ -605,7 +671,9 @@ export function scanAllProjects(options: ScanOptions = {}): SubmissionPayload | 
     modelsUsed: Object.keys(models),
     dailyBreakdown,
     dateRange: {
-      start: firstTimestamp ? kstDateStr(new Date(firstTimestamp)) : "1970-01-01",
+      start: firstTimestamp
+        ? kstDateStr(new Date(firstTimestamp))
+        : "1970-01-01",
       end: lastTimestamp ? kstDateStr(new Date(lastTimestamp)) : "1970-01-01",
     },
     activity,

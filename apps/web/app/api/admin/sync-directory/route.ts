@@ -1,8 +1,8 @@
 export const dynamic = "force-dynamic";
 
-import { auth } from "@/auth";
 import { db, users } from "@klic/db";
 import { eq } from "drizzle-orm";
+import { auth } from "@/auth";
 import { getDirectoryUsers } from "@/lib/google-directory";
 
 export async function POST(): Promise<Response> {
@@ -17,7 +17,10 @@ export async function POST(): Promise<Response> {
   });
 
   if (!directoryUsers) {
-    return Response.json({ error: "Google Directory sync failed" }, { status: 500 });
+    return Response.json(
+      { error: "Google Directory sync failed" },
+      { status: 500 },
+    );
   }
 
   let updated = 0;

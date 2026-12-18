@@ -1,16 +1,16 @@
+import { db, submissions, userSessions, users } from "@klic/db";
+import type { DailyBreakdown } from "@klic/shared";
+import { and, eq, gte, lte } from "drizzle-orm";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { db, users, submissions, userSessions } from "@klic/db";
-import { eq, and, gte, lte } from "drizzle-orm";
-import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
-import { DashboardPeriodFilter } from "@/components/dashboard/DashboardPeriodFilter";
-import { RefreshButton } from "@/components/dashboard/RefreshButton";
-import { RealtimeSection } from "@/components/dashboard/RealtimeSection";
 import { ApiErrorsTable } from "@/components/dashboard/ApiErrorsTable";
-import type { DailyBreakdown } from "@klic/shared";
+import { DashboardPeriodFilter } from "@/components/dashboard/DashboardPeriodFilter";
+import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
+import { RealtimeSection } from "@/components/dashboard/RealtimeSection";
+import { RefreshButton } from "@/components/dashboard/RefreshButton";
 import { backfillDailyActivity, getPeriodRange } from "@/lib/dashboard-helpers";
-import { loadRealtimeStats, loadRecentApiErrors } from "@/lib/otel-realtime";
 import { getOtelDailyForUser } from "@/lib/hybrid-daily";
+import { loadRealtimeStats, loadRecentApiErrors } from "@/lib/otel-realtime";
 
 export const dynamic = "force-dynamic";
 
@@ -51,10 +51,16 @@ export default async function MyDashboardPage({
       eq(submissions.userId, user.id),
       ...(range
         ? [
-            lte(submissions.dateRangeStart, range.end.toISOString().slice(0, 10)),
-            gte(submissions.dateRangeEnd, range.start.toISOString().slice(0, 10)),
+            lte(
+              submissions.dateRangeStart,
+              range.end.toISOString().slice(0, 10),
+            ),
+            gte(
+              submissions.dateRangeEnd,
+              range.start.toISOString().slice(0, 10),
+            ),
           ]
-        : [])
+        : []),
     ),
     orderBy: (s, { asc }) => [asc(s.dateRangeStart)],
   });
@@ -68,7 +74,9 @@ export default async function MyDashboardPage({
   // (commits/PRs/lines/active_time) continue to come from JSONL.
   const otelDaily = await getOtelDailyForUser(
     user.id,
-    rangeStart && rangeEnd ? { startDate: rangeStart, endDate: rangeEnd } : null,
+    rangeStart && rangeEnd
+      ? { startDate: rangeStart, endDate: rangeEnd }
+      : null,
   );
 
   // Aggregate daily breakdown (SUM — each PC has its own sessions, no overlap)
@@ -86,10 +94,14 @@ export default async function MyDashboardPage({
         existing.totalTokens += d.totalTokens;
         existing.totalCost += d.totalCost;
         existing.linesAdded = (existing.linesAdded ?? 0) + (d.linesAdded ?? 0);
-        existing.linesRemoved = (existing.linesRemoved ?? 0) + (d.linesRemoved ?? 0);
-        existing.commitsCount = (existing.commitsCount ?? 0) + (d.commitsCount ?? 0);
-        existing.pullRequestsCount = (existing.pullRequestsCount ?? 0) + (d.pullRequestsCount ?? 0);
-        existing.activeTimeSecs = (existing.activeTimeSecs ?? 0) + (d.activeTimeSecs ?? 0);
+        existing.linesRemoved =
+          (existing.linesRemoved ?? 0) + (d.linesRemoved ?? 0);
+        existing.commitsCount =
+          (existing.commitsCount ?? 0) + (d.commitsCount ?? 0);
+        existing.pullRequestsCount =
+          (existing.pullRequestsCount ?? 0) + (d.pullRequestsCount ?? 0);
+        existing.activeTimeSecs =
+          (existing.activeTimeSecs ?? 0) + (d.activeTimeSecs ?? 0);
       } else {
         dailyMap.set(d.date, { ...d });
       }
@@ -121,13 +133,18 @@ export default async function MyDashboardPage({
         cacheReadTokens: otel.cacheReadTokens,
         totalTokens: otel.totalTokens,
         totalCost: otel.totalCost,
-        modelsUsed: otel.modelsUsed.length > 0 ? otel.modelsUsed : (existing?.modelsUsed ?? []),
+        modelsUsed:
+          otel.modelsUsed.length > 0
+            ? otel.modelsUsed
+            : (existing?.modelsUsed ?? []),
         ...activity,
       });
     }
   }
 
-  const dailyData = [...dailyMap.values()].sort((a, b) => a.date.localeCompare(b.date));
+  const dailyData = [...dailyMap.values()].sort((a, b) =>
+    a.date.localeCompare(b.date),
+  );
 
   // Backfill activity data for old submissions that lack per-day fields
   backfillDailyActivity(dailyData, userSubmissions, rangeStart, rangeEnd);
@@ -137,10 +154,19 @@ export default async function MyDashboardPage({
   const totalCost = dailyData.reduce((s, d) => s + d.totalCost, 0);
 
   // Activity stats from filtered daily breakdown (not submission-level totals)
-  const totalActiveTimeSecs = dailyData.reduce((s, d) => s + (d.activeTimeSecs ?? 0), 0);
+  const totalActiveTimeSecs = dailyData.reduce(
+    (s, d) => s + (d.activeTimeSecs ?? 0),
+    0,
+  );
   const totalCommits = dailyData.reduce((s, d) => s + (d.commitsCount ?? 0), 0);
-  const totalPRs = dailyData.reduce((s, d) => s + (d.pullRequestsCount ?? 0), 0);
-  const totalLinesAdded = dailyData.reduce((s, d) => s + (d.linesAdded ?? 0), 0);
+  const totalPRs = dailyData.reduce(
+    (s, d) => s + (d.pullRequestsCount ?? 0),
+    0,
+  );
+  const totalLinesAdded = dailyData.reduce(
+    (s, d) => s + (d.linesAdded ?? 0),
+    0,
+  );
 
   // Model breakdown (from filtered daily data)
   const modelMap = new Map<string, number>();
@@ -149,15 +175,16 @@ export default async function MyDashboardPage({
       modelMap.set(m, (modelMap.get(m) ?? 0) + d.totalTokens);
     }
   }
-  const modelData = [...modelMap.entries()].map(([name, value]) => ({ name, value }));
+  const modelData = [...modelMap.entries()].map(([name, value]) => ({
+    name,
+    value,
+  }));
 
   // --- Sessions data ---
   const sessionRows = await db.query.userSessions.findMany({
     where: and(
       eq(userSessions.userId, user.id),
-      ...(range
-        ? [gte(userSessions.sessionStart, range.start)]
-        : [])
+      ...(range ? [gte(userSessions.sessionStart, range.start)] : []),
     ),
     orderBy: (s, { desc }) => [desc(s.sessionStart)],
   });
@@ -166,9 +193,16 @@ export default async function MyDashboardPage({
   const totalTurns = sessionRows.reduce((s, r) => s + r.turnsCount, 0);
 
   // Project aggregation
-  const projectMap = new Map<string, { totalTokens: number; totalCost: number; sessionsCount: number }>();
+  const projectMap = new Map<
+    string,
+    { totalTokens: number; totalCost: number; sessionsCount: number }
+  >();
   for (const s of sessionRows) {
-    const existing = projectMap.get(s.projectName) ?? { totalTokens: 0, totalCost: 0, sessionsCount: 0 };
+    const existing = projectMap.get(s.projectName) ?? {
+      totalTokens: 0,
+      totalCost: 0,
+      sessionsCount: 0,
+    };
     existing.totalTokens += s.totalTokens;
     existing.totalCost += Number(s.totalCost);
     existing.sessionsCount++;
@@ -227,15 +261,28 @@ export default async function MyDashboardPage({
 
   const stats = [
     { label: "총 토큰", value: fmtTokens(totalTokens) },
-    { label: "총 비용", value: `$${totalCost.toFixed(2)}`, tooltip: "API 비용 추정치 (토큰 단가 기준)" },
+    {
+      label: "총 비용",
+      value: `$${totalCost.toFixed(2)}`,
+      tooltip: "API 비용 추정치 (토큰 단가 기준)",
+    },
     { label: "등록 PC", value: `${pcCount}대` },
     { label: "세션 수", value: totalSessions.toLocaleString() },
     { label: "총 턴", value: totalTurns.toLocaleString() },
     { label: "활성 일수", value: `${activeDays}일` },
-    { label: "활성 시간", value: totalActiveTimeSecs > 0 ? fmtTime(totalActiveTimeSecs) : "-" },
-    { label: "커밋", value: totalCommits > 0 ? totalCommits.toLocaleString() : "-" },
+    {
+      label: "활성 시간",
+      value: totalActiveTimeSecs > 0 ? fmtTime(totalActiveTimeSecs) : "-",
+    },
+    {
+      label: "커밋",
+      value: totalCommits > 0 ? totalCommits.toLocaleString() : "-",
+    },
     { label: "PR", value: totalPRs > 0 ? totalPRs.toLocaleString() : "-" },
-    { label: "추가 라인", value: totalLinesAdded > 0 ? `+${totalLinesAdded.toLocaleString()}` : "-" },
+    {
+      label: "추가 라인",
+      value: totalLinesAdded > 0 ? `+${totalLinesAdded.toLocaleString()}` : "-",
+    },
   ];
 
   return (

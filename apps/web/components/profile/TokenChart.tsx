@@ -1,6 +1,13 @@
 "use client";
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import type { DailyBreakdown } from "@klic/shared";
+import {
+  Area,
+  AreaChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 const TOOLTIP_STYLE: React.CSSProperties = {
   backgroundColor: "var(--color-card)",
@@ -9,7 +16,13 @@ const TOOLTIP_STYLE: React.CSSProperties = {
   color: "var(--color-foreground)",
 };
 
-export function TokenChart({ data, title }: { data: DailyBreakdown[]; title: string }) {
+export function TokenChart({
+  data,
+  title,
+}: {
+  data: DailyBreakdown[];
+  title: string;
+}) {
   const chartData = data.map((d) => ({
     date: d.date.slice(5),
     tokens: Math.round(d.totalTokens / 1000),

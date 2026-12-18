@@ -1,9 +1,9 @@
+import { DrizzleAdapter } from "@auth/drizzle-adapter";
+import { accounts, db, sessions, users, verificationTokens } from "@klic/db";
+import { eq } from "drizzle-orm";
 import NextAuth from "next-auth";
 import GitHub from "next-auth/providers/github";
 import Google from "next-auth/providers/google";
-import { DrizzleAdapter } from "@auth/drizzle-adapter";
-import { db, users, accounts, sessions, verificationTokens } from "@klic/db";
-import { eq } from "drizzle-orm";
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 
@@ -45,13 +45,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   callbacks: {
     authorized({ request, auth }) {
       const { pathname } = request.nextUrl;
-      const locale = pathname.startsWith("/en") ? "en" : pathname.startsWith("/ko") ? "ko" : "ko";
+      const locale = pathname.startsWith("/en")
+        ? "en"
+        : pathname.startsWith("/ko")
+          ? "ko"
+          : "ko";
 
       if (pathname.includes("/admin") && auth?.user?.role !== "admin") {
         return Response.redirect(new URL(`/${locale}/login`, request.url));
       }
 
-      const isPublicPath = pathname.includes("/login") || pathname.includes("/api/auth") || pathname.startsWith("/cli/") || /\/(ko|en)\/(profile|team)\//.test(pathname) || /\.(svg|png|ico|jpg|jpeg|webp)$/i.test(pathname);
+      const isPublicPath =
+        pathname.includes("/login") ||
+        pathname.includes("/api/auth") ||
+        pathname.startsWith("/cli/") ||
+        /\/(ko|en)\/(profile|team)\//.test(pathname) ||
+        /\.(svg|png|ico|jpg|jpeg|webp)$/i.test(pathname);
       if (!isPublicPath && !auth) {
         return Response.redirect(new URL(`/${locale}/login`, request.url));
       }
@@ -67,7 +76,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // Auto-sync orgUnit from Google Directory on login
         if (user.email && process.env.GOOGLE_SERVICE_ACCOUNT_KEY) {
           try {
-            const { getDirectoryUsers } = await import("@/lib/google-directory");
+            const { getDirectoryUsers } = await import(
+              "@/lib/google-directory"
+            );
             const dirUsers = await getDirectoryUsers();
             const dirUser = dirUsers.find((d) => d.email === user.email);
             if (dirUser) {

@@ -16,7 +16,10 @@ export async function statusCommand(): Promise<void> {
     return;
   }
 
-  const data = (await res.json()) as { hasKey?: boolean; lastUsedAt?: string | null };
+  const data = (await res.json()) as {
+    hasKey?: boolean;
+    lastUsedAt?: string | null;
+  };
   console.log(`\n📊 KLIC Leaderboard Status`);
   console.log(`API Key: ${data.hasKey ? "Active" : "Not found"}`);
   console.log(`Last Used: ${data.lastUsedAt ?? "Never"}`);

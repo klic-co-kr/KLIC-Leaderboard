@@ -11,9 +11,14 @@ describe("statusCommand", () => {
 
   it("checks api key status via backend", async () => {
     const { readConfig } = await import("../config");
-    vi.mocked(readConfig).mockReturnValue({ apiKey: "klic_test", serverUrl: "http://localhost:3000" });
+    vi.mocked(readConfig).mockReturnValue({
+      apiKey: "klic_test",
+      serverUrl: "http://localhost:3000",
+    });
     vi.mocked(fetch as typeof fetch).mockResolvedValue(
-      new Response(JSON.stringify({ hasKey: true, lastUsedAt: null }), { status: 200 })
+      new Response(JSON.stringify({ hasKey: true, lastUsedAt: null }), {
+        status: 200,
+      }),
     );
 
     const { statusCommand } = await import("./status");
@@ -21,7 +26,9 @@ describe("statusCommand", () => {
 
     expect(fetch).toHaveBeenCalledWith(
       "http://localhost:3000/api/api-keys",
-      expect.objectContaining({ headers: { Authorization: "Bearer klic_test" } })
+      expect.objectContaining({
+        headers: { Authorization: "Bearer klic_test" },
+      }),
     );
   });
 });

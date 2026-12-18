@@ -1,13 +1,16 @@
 export const dynamic = "force-dynamic";
 
-import { auth } from "@/auth";
-import { db, apiKeys } from "@klic/db";
+import { createHash, randomBytes } from "node:crypto";
+import { apiKeys, db } from "@klic/db";
 import { eq } from "drizzle-orm";
-import { randomBytes, createHash } from "crypto";
+import { auth } from "@/auth";
 
 export async function GET(req: Request): Promise<Response> {
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "DATABASE_URL is not configured" }, { status: 503 });
+    return Response.json(
+      { error: "DATABASE_URL is not configured" },
+      { status: 503 },
+    );
   }
 
   const authHeader = req.headers.get("Authorization");
@@ -29,7 +32,8 @@ export async function GET(req: Request): Promise<Response> {
 
   // Web session flow
   const session = await auth();
-  if (!session?.user?.id) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session?.user?.id)
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
 
   const keys = await db.query.apiKeys.findFirst({
     where: eq(apiKeys.userId, session.user.id),
@@ -44,21 +48,21 @@ export async function GET(req: Request): Promise<Response> {
 
 export async function POST(): Promise<Response> {
   if (!process.env.DATABASE_URL) {
-    return Response.json({ error: "DATABASE_URL is not configured" }, { status: 503 });
+    return Response.json(
+      { error: "DATABASE_URL is not configured" },
+      { status: 503 },
+    );
   }
 
   const session = await auth();
-  if (!session?.user?.id) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session?.user?.id)
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
 
   const rawKey = `klic_${randomBytes(24).toString("hex")}`;
   const keyHash = createHash("sha256").update(rawKey).digest("hex");
 
   try {
     await db.transaction(async (tx) => {
-      const existingKey = await tx.query.apiKeys.findFirst({
-        where: eq(apiKeys.userId, session.user.id),
-      });
-
       await tx.delete(apiKeys).where(eq(apiKeys.userId, session.user.id));
       await tx.insert(apiKeys).values({
         userId: session.user.id,
@@ -69,7 +73,10 @@ export async function POST(): Promise<Response> {
       });
     });
   } catch {
-    return Response.json({ error: "Failed to create API key" }, { status: 500 });
+    return Response.json(
+      { error: "Failed to create API key" },
+      { status: 500 },
+    );
   }
 
   return Response.json({ key: rawKey }, { status: 201 });

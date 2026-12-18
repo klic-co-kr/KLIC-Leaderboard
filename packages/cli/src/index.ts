@@ -1,7 +1,7 @@
-import { loginCommand } from "./commands/login";
-import { submitCommand } from "./commands/submit";
-import { statusCommand } from "./commands/status";
 import { daemonCommand, stopCommand } from "./commands/daemon";
+import { loginCommand } from "./commands/login";
+import { statusCommand } from "./commands/status";
+import { submitCommand } from "./commands/submit";
 
 const command = process.argv[2];
 

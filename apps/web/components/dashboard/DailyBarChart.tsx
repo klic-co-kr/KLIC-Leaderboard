@@ -1,9 +1,14 @@
 "use client";
+import type { DailyBreakdown } from "@klic/shared";
 import { useState } from "react";
 import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
+  Bar,
+  BarChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
 } from "recharts";
-import type { DailyBreakdown } from "@klic/shared";
 
 const TOOLTIP_STYLE: React.CSSProperties = {
   backgroundColor: "var(--color-card)",
@@ -20,24 +25,34 @@ const BARS = [
   { key: "캐시 읽기", color: "#10b981" },
 ] as const;
 
-export function DailyBarChart({ data, title }: { data: DailyBreakdown[]; title: string }) {
+export function DailyBarChart({
+  data,
+  title,
+}: {
+  data: DailyBreakdown[];
+  title: string;
+}) {
   const [visible, setVisible] = useState<Record<string, boolean>>({
-    "입력": true,
-    "출력": true,
+    입력: true,
+    출력: true,
     "캐시 생성": false,
     "캐시 읽기": false,
   });
 
-  const toggle = (key: string) => setVisible((prev) => ({ ...prev, [key]: !prev[key] }));
+  const toggle = (key: string) =>
+    setVisible((prev) => ({ ...prev, [key]: !prev[key] }));
 
   const visibleKeys = BARS.filter((b) => visible[b.key]).map((b) => b.key);
 
   const chartData = data.map((d) => {
     const item: Record<string, string | number> = { date: d.date.slice(5) };
     if (visible["입력"]) item["입력"] = +(d.inputTokens / 1_000_000).toFixed(2);
-    if (visible["출력"]) item["출력"] = +(d.outputTokens / 1_000_000).toFixed(2);
-    if (visible["캐시 생성"]) item["캐시 생성"] = +(d.cacheCreationTokens / 1_000_000).toFixed(2);
-    if (visible["캐시 읽기"]) item["캐시 읽기"] = +(d.cacheReadTokens / 1_000_000).toFixed(2);
+    if (visible["출력"])
+      item["출력"] = +(d.outputTokens / 1_000_000).toFixed(2);
+    if (visible["캐시 생성"])
+      item["캐시 생성"] = +(d.cacheCreationTokens / 1_000_000).toFixed(2);
+    if (visible["캐시 읽기"])
+      item["캐시 읽기"] = +(d.cacheReadTokens / 1_000_000).toFixed(2);
     return item;
   });
 
@@ -47,10 +62,16 @@ export function DailyBarChart({ data, title }: { data: DailyBreakdown[]; title: 
     <div className="rounded-lg border border-border p-4 space-y-3">
       <h3 className="font-medium text-sm text-muted-foreground">{title}</h3>
       <ResponsiveContainer width="100%" height={220}>
-        <BarChart data={chartData} margin={{ top: 4, right: 4, left: -10, bottom: 0 }}>
+        <BarChart
+          data={chartData}
+          margin={{ top: 4, right: 4, left: -10, bottom: 0 }}
+        >
           <XAxis dataKey="date" tick={{ fontSize: 11, fill: axisColor }} />
           <YAxis tick={{ fontSize: 11, fill: axisColor }} unit="M" />
-          <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value: unknown) => [`${value}M 토큰`]} />
+          <Tooltip
+            contentStyle={TOOLTIP_STYLE}
+            formatter={(value: unknown) => [`${value}M 토큰`]}
+          />
           {visibleKeys.map((key, i) => {
             const isLast = i === visibleKeys.length - 1;
             const bar = BARS.find((b) => b.key === key)!;
@@ -77,7 +98,9 @@ export function DailyBarChart({ data, title }: { data: DailyBreakdown[]; title: 
                 ? "text-white"
                 : "bg-muted text-muted-foreground hover:text-foreground"
             }`}
-            style={visible[bar.key] ? { backgroundColor: bar.color } : undefined}
+            style={
+              visible[bar.key] ? { backgroundColor: bar.color } : undefined
+            }
           >
             {bar.key}
           </button>

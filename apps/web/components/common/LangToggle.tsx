@@ -1,11 +1,14 @@
 "use client";
-import { usePathname } from "next/navigation";
 import { Languages } from "lucide-react";
+import { usePathname } from "next/navigation";
 
 export function LangToggle() {
   const pathname = usePathname();
   const current = pathname.startsWith("/en") ? "en" : "ko";
-  const target = current === "ko" ? pathname.replace("/ko", "/en") : pathname.replace("/en", "/ko");
+  const target =
+    current === "ko"
+      ? pathname.replace("/ko", "/en")
+      : pathname.replace("/en", "/ko");
 
   return (
     <a

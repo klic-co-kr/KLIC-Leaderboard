@@ -1,13 +1,17 @@
 "use client";
 
+import { Monitor, Moon, Sun } from "lucide-react";
 import { useTheme } from "./ThemeProvider";
-import { Sun, Moon, Monitor } from "lucide-react";
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
 
   const next = () => {
-    const order: Array<"light" | "dark" | "system"> = ["light", "dark", "system"];
+    const order: Array<"light" | "dark" | "system"> = [
+      "light",
+      "dark",
+      "system",
+    ];
     const idx = order.indexOf(theme);
     setTheme(order[(idx + 1) % order.length]);
   };

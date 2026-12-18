@@ -1,7 +1,14 @@
 import { spawn } from "child_process";
-import { writeFileSync, readFileSync, unlinkSync, existsSync, openSync, mkdirSync } from "fs";
-import { join } from "path";
+import {
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from "fs";
 import os from "os";
+import { join } from "path";
 import { submitCommand } from "./submit";
 
 const INTERVAL_MS = 60 * 60 * 1000; // 1 hour
@@ -28,7 +35,9 @@ export async function daemonCommand(): Promise<void> {
       console.log(`  Stop: klic-leaderboard stop`);
       return;
     } catch {
-      try { unlinkSync(PID_FILE); } catch {}
+      try {
+        unlinkSync(PID_FILE);
+      } catch {}
     }
   }
 
@@ -37,10 +46,14 @@ export async function daemonCommand(): Promise<void> {
 
   // Spawn detached background child
   const logFd = openSync(LOG_FILE, "a");
-  const child = spawn(process.execPath, process.argv.slice(1).concat("--foreground"), {
-    detached: true,
-    stdio: ["ignore", logFd, logFd],
-  });
+  const child = spawn(
+    process.execPath,
+    process.argv.slice(1).concat("--foreground"),
+    {
+      detached: true,
+      stdio: ["ignore", logFd, logFd],
+    },
+  );
 
   // Write PID file from parent (available immediately)
   writeFileSync(PID_FILE, String(child.pid), "utf-8");
@@ -62,16 +75,21 @@ export function stopCommand(): void {
   const pid = Number.parseInt(readFileSync(PID_FILE, "utf-8").trim(), 10);
   try {
     process.kill(pid, "SIGTERM");
-    try { unlinkSync(PID_FILE); } catch {}
+    try {
+      unlinkSync(PID_FILE);
+    } catch {}
     console.log(`[KLIC] Daemon stopped (PID: ${pid})`);
   } catch {
-    try { unlinkSync(PID_FILE); } catch {}
+    try {
+      unlinkSync(PID_FILE);
+    } catch {}
     console.log("[KLIC] Daemon was not running (stale PID file removed).");
   }
 }
 
 function runDaemonLoop(): void {
-  const ts = () => new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" });
+  const ts = () =>
+    new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" });
 
   console.log(`[${ts()}] Daemon started. Submitting every 1 hour.`);
 
@@ -89,7 +107,9 @@ function runDaemonLoop(): void {
     isShuttingDown = true;
     console.log(`[${ts()}] Daemon stopped.`);
     clearInterval(timer);
-    try { unlinkSync(PID_FILE); } catch {}
+    try {
+      unlinkSync(PID_FILE);
+    } catch {}
     process.exit(0);
   };
 
@@ -101,15 +121,25 @@ function runDaemonLoop(): void {
 function runSubmit(): void {
   if (isShuttingDown) return;
 
-  const ts = () => new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" });
+  const ts = () =>
+    new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" });
   console.log(`[${ts()}] Submitting...`);
 
   // Temporarily intercept process.exit to prevent submit from killing daemon
   const originalExit = process.exit;
-  process.exit = (() => { throw new Error("process.exit intercepted") }) as never;
+  process.exit = (() => {
+    throw new Error("process.exit intercepted");
+  }) as never;
 
   submitCommand()
     .then(() => console.log(`[${ts()}] Done.`))
-    .catch((err) => console.error(`[${ts()}] Failed:`, err instanceof Error ? err.message : err))
-    .finally(() => { process.exit = originalExit; });
+    .catch((err) =>
+      console.error(
+        `[${ts()}] Failed:`,
+        err instanceof Error ? err.message : err,
+      ),
+    )
+    .finally(() => {
+      process.exit = originalExit;
+    });
 }

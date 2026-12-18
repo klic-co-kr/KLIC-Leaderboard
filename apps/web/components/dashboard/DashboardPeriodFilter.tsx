@@ -1,5 +1,5 @@
 "use client";
-import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 const PERIODS = [
   { label: "1일", value: "1d" },
@@ -26,6 +26,7 @@ export function DashboardPeriodFilter({ current }: { current: string }) {
       {PERIODS.map((p) => (
         <button
           key={p.value}
+          type="button"
           onClick={() => select(p.value)}
           className={`px-3 py-1 text-sm rounded-md transition-colors ${
             current === p.value

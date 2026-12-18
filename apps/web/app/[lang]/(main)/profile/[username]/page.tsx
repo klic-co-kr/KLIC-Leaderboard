@@ -1,16 +1,23 @@
+import {
+  badges,
+  db,
+  submissions,
+  userBadges,
+  userSessions,
+  users,
+} from "@klic/db";
+import type { DailyBreakdown } from "@klic/shared";
+import { and, eq, gte, lte } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { auth } from "@/auth";
-import { db, users, submissions, userBadges, badges, userSessions } from "@klic/db";
-import { eq, and, gte, lte } from "drizzle-orm";
-import { LevelProgress } from "@/components/profile/LevelProgress";
+import { ApiErrorsTable } from "@/components/dashboard/ApiErrorsTable";
 import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
 import { RealtimeSection } from "@/components/dashboard/RealtimeSection";
-import { ApiErrorsTable } from "@/components/dashboard/ApiErrorsTable";
-import type { DailyBreakdown } from "@klic/shared";
+import { LevelProgress } from "@/components/profile/LevelProgress";
 import { backfillDailyActivity, getPeriodRange } from "@/lib/dashboard-helpers";
-import { loadRealtimeStats, loadRecentApiErrors } from "@/lib/otel-realtime";
 import { getOtelDailyForUser } from "@/lib/hybrid-daily";
+import { loadRealtimeStats, loadRecentApiErrors } from "@/lib/otel-realtime";
 
 function fmtTokens(n: number) {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
@@ -43,8 +50,8 @@ export default async function ProfilePage({
 
   // Period range (UTC-based to match dailyBreakdown dates)
   const periodRange = getPeriodRange(period);
-  let rangeStart: Date | null = periodRange?.start ?? null;
-  let rangeEnd: Date | null = periodRange?.end ?? null;
+  const rangeStart: Date | null = periodRange?.start ?? null;
+  const rangeEnd: Date | null = periodRange?.end ?? null;
 
   const userSubmissions = rangeStart
     ? await db.query.submissions.findMany({
@@ -61,14 +68,18 @@ export default async function ProfilePage({
       });
 
   // Date strings for period filtering
-  const rangeStartStr = rangeStart ? rangeStart.toISOString().slice(0, 10) : null;
+  const rangeStartStr = rangeStart
+    ? rangeStart.toISOString().slice(0, 10)
+    : null;
   const rangeEndStr = rangeEnd ? rangeEnd.toISOString().slice(0, 10) : null;
 
   // OTel daily override (hybrid): tokens/cost/models come from OTel api_request
   // events where present, activity fields stay on JSONL.
   const otelDaily = await getOtelDailyForUser(
     user.id,
-    rangeStartStr && rangeEndStr ? { startDate: rangeStartStr, endDate: rangeEndStr } : null,
+    rangeStartStr && rangeEndStr
+      ? { startDate: rangeStartStr, endDate: rangeEndStr }
+      : null,
   );
 
   // Aggregate daily breakdown (SUM — each PC has its own sessions, no overlap)
@@ -86,10 +97,14 @@ export default async function ProfilePage({
         existing.totalTokens += d.totalTokens;
         existing.totalCost += d.totalCost;
         existing.linesAdded = (existing.linesAdded ?? 0) + (d.linesAdded ?? 0);
-        existing.linesRemoved = (existing.linesRemoved ?? 0) + (d.linesRemoved ?? 0);
-        existing.commitsCount = (existing.commitsCount ?? 0) + (d.commitsCount ?? 0);
-        existing.pullRequestsCount = (existing.pullRequestsCount ?? 0) + (d.pullRequestsCount ?? 0);
-        existing.activeTimeSecs = (existing.activeTimeSecs ?? 0) + (d.activeTimeSecs ?? 0);
+        existing.linesRemoved =
+          (existing.linesRemoved ?? 0) + (d.linesRemoved ?? 0);
+        existing.commitsCount =
+          (existing.commitsCount ?? 0) + (d.commitsCount ?? 0);
+        existing.pullRequestsCount =
+          (existing.pullRequestsCount ?? 0) + (d.pullRequestsCount ?? 0);
+        existing.activeTimeSecs =
+          (existing.activeTimeSecs ?? 0) + (d.activeTimeSecs ?? 0);
       } else {
         dailyMap.set(d.date, { ...d });
       }
@@ -118,13 +133,18 @@ export default async function ProfilePage({
         cacheReadTokens: otel.cacheReadTokens,
         totalTokens: otel.totalTokens,
         totalCost: otel.totalCost,
-        modelsUsed: otel.modelsUsed.length > 0 ? otel.modelsUsed : (existing?.modelsUsed ?? []),
+        modelsUsed:
+          otel.modelsUsed.length > 0
+            ? otel.modelsUsed
+            : (existing?.modelsUsed ?? []),
         ...activity,
       });
     }
   }
 
-  const dailyData = [...dailyMap.values()].sort((a, b) => a.date.localeCompare(b.date));
+  const dailyData = [...dailyMap.values()].sort((a, b) =>
+    a.date.localeCompare(b.date),
+  );
 
   // Backfill activity data for old submissions that lack per-day fields
   backfillDailyActivity(dailyData, userSubmissions, rangeStartStr, rangeEndStr);
@@ -134,10 +154,19 @@ export default async function ProfilePage({
   const totalCost = dailyData.reduce((sum, d) => sum + d.totalCost, 0);
 
   // Activity stats from filtered daily breakdown (not submission-level totals)
-  const totalActiveTimeSecs = dailyData.reduce((s, d) => s + (d.activeTimeSecs ?? 0), 0);
+  const totalActiveTimeSecs = dailyData.reduce(
+    (s, d) => s + (d.activeTimeSecs ?? 0),
+    0,
+  );
   const totalCommits = dailyData.reduce((s, d) => s + (d.commitsCount ?? 0), 0);
-  const totalPRs = dailyData.reduce((s, d) => s + (d.pullRequestsCount ?? 0), 0);
-  const totalLinesAdded = dailyData.reduce((s, d) => s + (d.linesAdded ?? 0), 0);
+  const totalPRs = dailyData.reduce(
+    (s, d) => s + (d.pullRequestsCount ?? 0),
+    0,
+  );
+  const totalLinesAdded = dailyData.reduce(
+    (s, d) => s + (d.linesAdded ?? 0),
+    0,
+  );
 
   // Model breakdown (from filtered daily data)
   const modelMap = new Map<string, number>();
@@ -146,14 +175,17 @@ export default async function ProfilePage({
       modelMap.set(m, (modelMap.get(m) ?? 0) + d.totalTokens);
     }
   }
-  const modelData = [...modelMap.entries()].map(([name, value]) => ({ name, value }));
+  const modelData = [...modelMap.entries()].map(([name, value]) => ({
+    name,
+    value,
+  }));
 
   // Sessions
   const sessionRows = rangeStart
     ? await db.query.userSessions.findMany({
         where: and(
           eq(userSessions.userId, user.id),
-          gte(userSessions.sessionStart, rangeStart)
+          gte(userSessions.sessionStart, rangeStart),
         ),
         orderBy: (s, { desc }) => [desc(s.sessionStart)],
       })
@@ -166,9 +198,16 @@ export default async function ProfilePage({
   const totalTurns = sessionRows.reduce((s, r) => s + r.turnsCount, 0);
 
   // Projects
-  const projectMap = new Map<string, { totalTokens: number; totalCost: number; sessionsCount: number }>();
+  const projectMap = new Map<
+    string,
+    { totalTokens: number; totalCost: number; sessionsCount: number }
+  >();
   for (const s of sessionRows) {
-    const existing = projectMap.get(s.projectName) ?? { totalTokens: 0, totalCost: 0, sessionsCount: 0 };
+    const existing = projectMap.get(s.projectName) ?? {
+      totalTokens: 0,
+      totalCost: 0,
+      sessionsCount: 0,
+    };
     existing.totalTokens += s.totalTokens;
     existing.totalCost += Number(s.totalCost);
     existing.sessionsCount++;
@@ -239,15 +278,28 @@ export default async function ProfilePage({
 
   const stats = [
     { label: "총 토큰", value: fmtTokens(totalTokens) },
-    { label: "총 비용", value: `$${totalCost.toFixed(2)}`, tooltip: "API 비용 추정치 (토큰 단가 기준)" },
+    {
+      label: "총 비용",
+      value: `$${totalCost.toFixed(2)}`,
+      tooltip: "API 비용 추정치 (토큰 단가 기준)",
+    },
     { label: "등록 PC", value: `${pcCount}대` },
     { label: "세션 수", value: totalSessions.toLocaleString() },
     { label: "총 턴", value: totalTurns.toLocaleString() },
     { label: "활성 일수", value: `${activeDays}일` },
-    { label: "활성 시간", value: totalActiveTimeSecs > 0 ? fmtTime(totalActiveTimeSecs) : "-" },
-    { label: "커밋", value: totalCommits > 0 ? totalCommits.toLocaleString() : "-" },
+    {
+      label: "활성 시간",
+      value: totalActiveTimeSecs > 0 ? fmtTime(totalActiveTimeSecs) : "-",
+    },
+    {
+      label: "커밋",
+      value: totalCommits > 0 ? totalCommits.toLocaleString() : "-",
+    },
     { label: "PR", value: totalPRs > 0 ? totalPRs.toLocaleString() : "-" },
-    { label: "추가 라인", value: totalLinesAdded > 0 ? `+${totalLinesAdded.toLocaleString()}` : "-" },
+    {
+      label: "추가 라인",
+      value: totalLinesAdded > 0 ? `+${totalLinesAdded.toLocaleString()}` : "-",
+    },
   ];
 
   return (
@@ -255,7 +307,11 @@ export default async function ProfilePage({
       {/* User header */}
       <div className="flex items-center gap-4">
         {user.image && (
-          <img src={user.image} alt={user.name ?? ""} className="w-14 h-14 rounded-full" />
+          <img
+            src={user.image}
+            alt={user.name ?? ""}
+            className="w-14 h-14 rounded-full"
+          />
         )}
         <div>
           <h1 className="text-2xl font-bold text-foreground">{user.name}</h1>
@@ -272,7 +328,10 @@ export default async function ProfilePage({
       {earnedBadges.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {earnedBadges.map((b) => (
-            <span key={b.name} className="flex items-center gap-1 bg-muted rounded-full px-3 py-1 text-sm text-foreground">
+            <span
+              key={b.name}
+              className="flex items-center gap-1 bg-muted rounded-full px-3 py-1 text-sm text-foreground"
+            >
               <span>{b.icon}</span>
               <span>{b.name}</span>
             </span>
@@ -292,7 +351,17 @@ export default async function ProfilePage({
                 : "bg-muted text-muted-foreground hover:text-foreground"
             }`}
           >
-            {p === "all" ? "전체" : p === "30d" ? "30일" : p === "7d" ? "7일" : p === "5d" ? "5일" : p === "3d" ? "3일" : "1일"}
+            {p === "all"
+              ? "전체"
+              : p === "30d"
+                ? "30일"
+                : p === "7d"
+                  ? "7일"
+                  : p === "5d"
+                    ? "5일"
+                    : p === "3d"
+                      ? "3일"
+                      : "1일"}
           </a>
         ))}
       </div>

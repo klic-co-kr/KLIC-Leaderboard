@@ -1,9 +1,9 @@
-import { NextIntlClientProvider, hasLocale } from "next-intl";
-import { getMessages, setRequestLocale } from "next-intl/server";
-import { notFound } from "next/navigation";
-import { routing } from "@/lib/i18n/routing";
-import type { ReactNode } from "react";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { hasLocale, NextIntlClientProvider } from "next-intl";
+import { getMessages, setRequestLocale } from "next-intl/server";
+import type { ReactNode } from "react";
+import { routing } from "@/lib/i18n/routing";
 
 const SITE_URL = process.env.AUTH_URL ?? "https://use.klic.co.kr";
 
@@ -17,7 +17,10 @@ export async function generateMetadata({
   params: Promise<{ lang: string }>;
 }): Promise<Metadata> {
   const { lang } = await params;
-  const title = lang === "ko" ? "KLIC — Claude Code 리더보드" : "KLIC — Claude Code Leaderboard";
+  const title =
+    lang === "ko"
+      ? "KLIC — Claude Code 리더보드"
+      : "KLIC — Claude Code Leaderboard";
   const description =
     lang === "ko"
       ? "Claude Code 팀 및 개인 활용량 리더보드. 토큰 사용량, 비용, 세션 통계를 확인하세요."

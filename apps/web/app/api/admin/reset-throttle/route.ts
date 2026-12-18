@@ -1,8 +1,8 @@
 export const dynamic = "force-dynamic";
 
-import { auth } from "@/auth";
 import { db, users } from "@klic/db";
 import { isNotNull } from "drizzle-orm";
+import { auth } from "@/auth";
 
 export async function POST(): Promise<Response> {
   const session = await auth();

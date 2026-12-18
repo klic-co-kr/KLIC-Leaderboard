@@ -2,10 +2,10 @@
 
 import {
   createContext,
+  type ReactNode,
   useContext,
   useEffect,
   useState,
-  type ReactNode,
 } from "react";
 
 type Theme = "light" | "dark" | "system";
@@ -35,7 +35,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
     const apply = (t: Theme) => {
       const isDark =
-        t === "dark" || (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        t === "dark" ||
+        (t === "system" &&
+          window.matchMedia("(prefers-color-scheme: dark)").matches);
       root.classList.toggle("dark", isDark);
     };
 

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { calculateLevel, calculateTeamLevel, LEVELS, TEAM_LEVEL_MULTIPLIER } from "./levels";
+import {
+  calculateLevel,
+  calculateTeamLevel,
+  LEVELS,
+  TEAM_LEVEL_MULTIPLIER,
+} from "./levels";
 
 describe("LEVELS constant", () => {
   it("has 10 levels", () => {

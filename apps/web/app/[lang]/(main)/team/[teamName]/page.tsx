@@ -1,11 +1,11 @@
+import { db, submissions, userSessions, users } from "@klic/db";
+import type { DailyBreakdown } from "@klic/shared";
+import { calculateLevel, calculateTeamLevel } from "@klic/shared";
+import { and, eq, gte, inArray, lte } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { db, users, submissions, userSessions } from "@klic/db";
-import { eq, and, gte, lte, inArray } from "drizzle-orm";
-import { calculateLevel, calculateTeamLevel } from "@klic/shared";
-import { LevelProgress } from "@/components/profile/LevelProgress";
 import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
-import type { DailyBreakdown } from "@klic/shared";
+import { LevelProgress } from "@/components/profile/LevelProgress";
 import { backfillDailyActivity, getPeriodRange } from "@/lib/dashboard-helpers";
 
 function fmtTokens(n: number) {
@@ -41,8 +41,8 @@ export default async function TeamProfilePage({
 
   // Period range (UTC-based to match dailyBreakdown dates)
   const periodRange = getPeriodRange(period);
-  let rangeStart: Date | null = periodRange?.start ?? null;
-  let rangeEnd: Date | null = periodRange?.end ?? null;
+  const rangeStart: Date | null = periodRange?.start ?? null;
+  const rangeEnd: Date | null = periodRange?.end ?? null;
 
   const memberIds = teamMembers.map((m) => m.id);
 
@@ -64,7 +64,7 @@ export default async function TeamProfilePage({
     ? await db.query.userSessions.findMany({
         where: and(
           inArray(userSessions.userId, memberIds),
-          gte(userSessions.sessionStart, rangeStart)
+          gte(userSessions.sessionStart, rangeStart),
         ),
       })
     : await db.query.userSessions.findMany({
@@ -72,7 +72,9 @@ export default async function TeamProfilePage({
       });
 
   // Date strings for period filtering
-  const rangeStartStr = rangeStart ? rangeStart.toISOString().slice(0, 10) : null;
+  const rangeStartStr = rangeStart
+    ? rangeStart.toISOString().slice(0, 10)
+    : null;
   const rangeEndStr = rangeEnd ? rangeEnd.toISOString().slice(0, 10) : null;
 
   // Aggregate daily breakdown (SUM — each PC has its own sessions, no overlap)
@@ -90,16 +92,22 @@ export default async function TeamProfilePage({
         existing.totalTokens += d.totalTokens;
         existing.totalCost += d.totalCost;
         existing.linesAdded = (existing.linesAdded ?? 0) + (d.linesAdded ?? 0);
-        existing.linesRemoved = (existing.linesRemoved ?? 0) + (d.linesRemoved ?? 0);
-        existing.commitsCount = (existing.commitsCount ?? 0) + (d.commitsCount ?? 0);
-        existing.pullRequestsCount = (existing.pullRequestsCount ?? 0) + (d.pullRequestsCount ?? 0);
-        existing.activeTimeSecs = (existing.activeTimeSecs ?? 0) + (d.activeTimeSecs ?? 0);
+        existing.linesRemoved =
+          (existing.linesRemoved ?? 0) + (d.linesRemoved ?? 0);
+        existing.commitsCount =
+          (existing.commitsCount ?? 0) + (d.commitsCount ?? 0);
+        existing.pullRequestsCount =
+          (existing.pullRequestsCount ?? 0) + (d.pullRequestsCount ?? 0);
+        existing.activeTimeSecs =
+          (existing.activeTimeSecs ?? 0) + (d.activeTimeSecs ?? 0);
       } else {
         dailyMap.set(d.date, { ...d });
       }
     }
   }
-  const dailyData = [...dailyMap.values()].sort((a, b) => a.date.localeCompare(b.date));
+  const dailyData = [...dailyMap.values()].sort((a, b) =>
+    a.date.localeCompare(b.date),
+  );
 
   // Backfill activity data for old submissions that lack per-day fields
   backfillDailyActivity(dailyData, allSubmissions, rangeStartStr, rangeEndStr);
@@ -109,10 +117,19 @@ export default async function TeamProfilePage({
   const totalCost = dailyData.reduce((sum, d) => sum + d.totalCost, 0);
 
   // Activity stats from filtered daily breakdown (not submission-level totals)
-  const totalActiveTimeSecs = dailyData.reduce((s, d) => s + (d.activeTimeSecs ?? 0), 0);
+  const totalActiveTimeSecs = dailyData.reduce(
+    (s, d) => s + (d.activeTimeSecs ?? 0),
+    0,
+  );
   const totalCommits = dailyData.reduce((s, d) => s + (d.commitsCount ?? 0), 0);
-  const totalPRs = dailyData.reduce((s, d) => s + (d.pullRequestsCount ?? 0), 0);
-  const totalLinesAdded = dailyData.reduce((s, d) => s + (d.linesAdded ?? 0), 0);
+  const totalPRs = dailyData.reduce(
+    (s, d) => s + (d.pullRequestsCount ?? 0),
+    0,
+  );
+  const totalLinesAdded = dailyData.reduce(
+    (s, d) => s + (d.linesAdded ?? 0),
+    0,
+  );
 
   // Model breakdown (from filtered daily data)
   const modelMap = new Map<string, number>();
@@ -121,7 +138,10 @@ export default async function TeamProfilePage({
       modelMap.set(m, (modelMap.get(m) ?? 0) + d.totalTokens);
     }
   }
-  const modelData = [...modelMap.entries()].map(([name, value]) => ({ name, value }));
+  const modelData = [...modelMap.entries()].map(([name, value]) => ({
+    name,
+    value,
+  }));
 
   // Per-member stats (SUM — each PC has its own sessions, no overlap)
   const memberDailyMap = new Map<string, Map<string, DailyBreakdown>>();
@@ -130,7 +150,10 @@ export default async function TeamProfilePage({
       if (rangeStartStr && d.date < rangeStartStr) continue;
       if (rangeEndStr && d.date > rangeEndStr) continue;
       let userMap = memberDailyMap.get(s.userId);
-      if (!userMap) { userMap = new Map(); memberDailyMap.set(s.userId, userMap); }
+      if (!userMap) {
+        userMap = new Map();
+        memberDailyMap.set(s.userId, userMap);
+      }
       const existing = userMap.get(d.date);
       if (existing) {
         existing.totalTokens += d.totalTokens;
@@ -167,9 +190,16 @@ export default async function TeamProfilePage({
   const totalSessionsCount = allSessions.length;
   const totalTurns = allSessions.reduce((s, r) => s + r.turnsCount, 0);
 
-  const projectMap = new Map<string, { totalTokens: number; totalCost: number; sessionsCount: number }>();
+  const projectMap = new Map<
+    string,
+    { totalTokens: number; totalCost: number; sessionsCount: number }
+  >();
   for (const s of allSessions) {
-    const existing = projectMap.get(s.projectName) ?? { totalTokens: 0, totalCost: 0, sessionsCount: 0 };
+    const existing = projectMap.get(s.projectName) ?? {
+      totalTokens: 0,
+      totalCost: 0,
+      sessionsCount: 0,
+    };
     existing.totalTokens += s.totalTokens;
     existing.totalCost += Number(s.totalCost);
     existing.sessionsCount++;
@@ -224,15 +254,31 @@ export default async function TeamProfilePage({
 
   const stats = [
     { label: t("stats.totalTokens"), value: fmtTokens(totalTokens) },
-    { label: t("stats.totalCost"), value: `$${totalCost.toFixed(2)}`, tooltip: "API 비용 추정치 (토큰 단가 기준)" },
+    {
+      label: t("stats.totalCost"),
+      value: `$${totalCost.toFixed(2)}`,
+      tooltip: "API 비용 추정치 (토큰 단가 기준)",
+    },
     { label: t("stats.sessions"), value: totalSessionsCount.toLocaleString() },
     { label: "등록 PC", value: `${pcCount}대` },
     { label: t("stats.turns"), value: totalTurns.toLocaleString() },
     { label: t("stats.activeDays"), value: `${activeDays}일` },
-    { label: t("stats.activeTime"), value: totalActiveTimeSecs > 0 ? fmtTime(totalActiveTimeSecs) : "-" },
-    { label: t("stats.commits"), value: totalCommits > 0 ? totalCommits.toLocaleString() : "-" },
-    { label: t("stats.pullRequests"), value: totalPRs > 0 ? totalPRs.toLocaleString() : "-" },
-    { label: t("stats.linesAdded"), value: totalLinesAdded > 0 ? `+${totalLinesAdded.toLocaleString()}` : "-" },
+    {
+      label: t("stats.activeTime"),
+      value: totalActiveTimeSecs > 0 ? fmtTime(totalActiveTimeSecs) : "-",
+    },
+    {
+      label: t("stats.commits"),
+      value: totalCommits > 0 ? totalCommits.toLocaleString() : "-",
+    },
+    {
+      label: t("stats.pullRequests"),
+      value: totalPRs > 0 ? totalPRs.toLocaleString() : "-",
+    },
+    {
+      label: t("stats.linesAdded"),
+      value: totalLinesAdded > 0 ? `+${totalLinesAdded.toLocaleString()}` : "-",
+    },
   ];
 
   return (
@@ -243,8 +289,12 @@ export default async function TeamProfilePage({
           🏢
         </div>
         <div>
-          <h1 className="text-2xl font-bold text-foreground">{decodedTeamName}</h1>
-          <p className="text-muted-foreground text-sm">{t("memberCount", { count: teamMembers.length })}</p>
+          <h1 className="text-2xl font-bold text-foreground">
+            {decodedTeamName}
+          </h1>
+          <p className="text-muted-foreground text-sm">
+            {t("memberCount", { count: teamMembers.length })}
+          </p>
         </div>
         <div className="ml-auto">
           <LevelProgress totalTokens={totalTokens} locale={lang} isTeam />
@@ -263,14 +313,38 @@ export default async function TeamProfilePage({
                 : "bg-muted text-muted-foreground hover:text-foreground"
             }`}
           >
-            {p === "all" ? (lang === "ko" ? "전체" : "All") : p === "30d" ? (lang === "ko" ? "30일" : "30d") : p === "7d" ? (lang === "ko" ? "7일" : "7d") : p === "5d" ? (lang === "ko" ? "5일" : "5d") : p === "3d" ? (lang === "ko" ? "3일" : "3d") : (lang === "ko" ? "1일" : "1d")}
+            {p === "all"
+              ? lang === "ko"
+                ? "전체"
+                : "All"
+              : p === "30d"
+                ? lang === "ko"
+                  ? "30일"
+                  : "30d"
+                : p === "7d"
+                  ? lang === "ko"
+                    ? "7일"
+                    : "7d"
+                  : p === "5d"
+                    ? lang === "ko"
+                      ? "5일"
+                      : "5d"
+                    : p === "3d"
+                      ? lang === "ko"
+                        ? "3일"
+                        : "3d"
+                      : lang === "ko"
+                        ? "1일"
+                        : "1d"}
           </a>
         ))}
       </div>
 
       {/* Member list */}
       <div className="space-y-2">
-        <h2 className="text-base sm:text-lg font-semibold text-foreground">{t("members")}</h2>
+        <h2 className="text-base sm:text-lg font-semibold text-foreground">
+          {t("members")}
+        </h2>
 
         {/* Mobile: cards */}
         <div className="md:hidden space-y-3">
@@ -286,20 +360,38 @@ export default async function TeamProfilePage({
                   <span className="text-lg font-bold text-muted-foreground">
                     {i + 1 <= 3 ? ["🥇", "🥈", "🥉"][i] : `#${i + 1}`}
                   </span>
-                  {m.image && <img src={m.image} alt="" className="w-8 h-8 rounded-full" />}
-                  <span className="font-semibold text-foreground">{m.name}</span>
+                  {m.image && (
+                    <img
+                      src={m.image}
+                      alt=""
+                      className="w-8 h-8 rounded-full"
+                    />
+                  )}
+                  <span className="font-semibold text-foreground">
+                    {m.name}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-muted-foreground">{level.info.nameKo}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {level.info.nameKo}
+                  </span>
                 </div>
                 <div className="grid grid-cols-2 gap-3 text-sm">
                   <div>
-                    <span className="text-muted-foreground text-xs">{t("memberColumns.tokens")}</span>
-                    <p className="font-mono text-foreground">{fmtTokens(m.totalTokens)}</p>
+                    <span className="text-muted-foreground text-xs">
+                      {t("memberColumns.tokens")}
+                    </span>
+                    <p className="font-mono text-foreground">
+                      {fmtTokens(m.totalTokens)}
+                    </p>
                   </div>
                   <div>
-                    <span className="text-muted-foreground text-xs">{t("memberColumns.cost")}</span>
-                    <p className="font-mono text-foreground">${m.totalCost.toFixed(2)}</p>
+                    <span className="text-muted-foreground text-xs">
+                      {t("memberColumns.cost")}
+                    </span>
+                    <p className="font-mono text-foreground">
+                      ${m.totalCost.toFixed(2)}
+                    </p>
                   </div>
                 </div>
               </a>
@@ -312,30 +404,58 @@ export default async function TeamProfilePage({
           <table className="w-full text-sm">
             <thead className="bg-muted/50">
               <tr>
-                <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">{t("memberColumns.rank")}</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">{t("memberColumns.name")}</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">{t("memberColumns.level")}</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-muted-foreground">{t("memberColumns.tokens")}</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-muted-foreground">{t("memberColumns.cost")}</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">
+                  {t("memberColumns.rank")}
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">
+                  {t("memberColumns.name")}
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">
+                  {t("memberColumns.level")}
+                </th>
+                <th className="px-4 py-3 text-right text-sm font-medium text-muted-foreground">
+                  {t("memberColumns.tokens")}
+                </th>
+                <th className="px-4 py-3 text-right text-sm font-medium text-muted-foreground">
+                  {t("memberColumns.cost")}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {memberStats.map((m, i) => {
                 const level = calculateLevel(m.totalTokens);
                 return (
-                  <tr key={m.id} className="hover:bg-muted/30 transition-colors">
+                  <tr
+                    key={m.id}
+                    className="hover:bg-muted/30 transition-colors"
+                  >
                     <td className="px-4 py-3 font-bold text-muted-foreground">
                       {i + 1 <= 3 ? ["🥇", "🥈", "🥉"][i] : `#${i + 1}`}
                     </td>
                     <td className="px-4 py-3">
-                      <a href={`/${lang}/profile/${m.email.split("@")[0]}`} className="flex items-center gap-2 hover:underline">
-                        {m.image && <img src={m.image} alt="" className="w-6 h-6 rounded-full" />}
+                      <a
+                        href={`/${lang}/profile/${m.email.split("@")[0]}`}
+                        className="flex items-center gap-2 hover:underline"
+                      >
+                        {m.image && (
+                          <img
+                            src={m.image}
+                            alt=""
+                            className="w-6 h-6 rounded-full"
+                          />
+                        )}
                         <span className="text-foreground">{m.name}</span>
                       </a>
                     </td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">{level.info.nameKo}</td>
-                    <td className="px-4 py-3 text-right font-mono text-foreground">{fmtTokens(m.totalTokens)}</td>
-                    <td className="px-4 py-3 text-right font-mono text-foreground">${m.totalCost.toFixed(2)}</td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">
+                      {level.info.nameKo}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-foreground">
+                      {fmtTokens(m.totalTokens)}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-foreground">
+                      ${m.totalCost.toFixed(2)}
+                    </td>
                   </tr>
                 );
               })}
