@@ -147,7 +147,11 @@ describe("submit route", () => {
     vi.resetAllMocks();
     process.env.DATABASE_URL = "postgres://test";
     txSelectWhereMock.mockResolvedValue([{ total: 150000 }]);
-    findApiKeyMock.mockResolvedValue({ userId: "u1", id: "k1", lastUsedAt: null });
+    findApiKeyMock.mockResolvedValue({
+      userId: "u1",
+      id: "k1",
+      lastUsedAt: null,
+    });
     findBadgesMock.mockResolvedValue([
       { id: "badge-150k", condition: { type: "tokens", threshold: 150000 } },
       { id: "badge-200k", condition: { type: "tokens", threshold: 200000 } },
@@ -372,7 +376,10 @@ describe("submit route", () => {
   });
 
   it("does not re-award an existing token badge", async () => {
-    findUserBadgeMock.mockResolvedValue({ userId: "u1", badgeId: "badge-150k" });
+    findUserBadgeMock.mockResolvedValue({
+      userId: "u1",
+      badgeId: "badge-150k",
+    });
     const { POST } = await import("./route");
     const res = await POST(createRequest());
 
